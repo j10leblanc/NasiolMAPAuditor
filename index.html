@@ -8,10 +8,9 @@
     :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --danger: #ef4444; --danger-bg: rgba(239, 68, 68, 0.14); --ok: #22c55e; --ok-bg: rgba(34, 197, 94, 0.14); --accent: #38bdf8; }
     body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; margin: 0; }
     .container { max-width: 1100px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
     h1 { margin: 0; font-size: 1.4rem; }
     .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .btn { background: var(--accent); color: #0f172a; padding: 10px 16px; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.9rem; }
     .status-bar { background: var(--card); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.92rem; }
     table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
     th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
@@ -30,10 +29,11 @@
     <header>
       <div>
         <h1>Nasiol Below-MAP Price Monitor</h1>
-        <div class="sub">Data collected server-side to bypass browser proxy restrictions.</div>
+        <div class="sub">Checks advertised prices against MAP (15% off MSRP)</div>
       </div>
+      <div class="sub">Prices last updated: <strong>December 02, 2026 at 12:27 AM CST</strong></div>
     </header>
-    <div class="status-bar">Scan complete at December 02, 2026 at 06:22 AM (UTC) — 5 below-MAP listing(s) found across 16 checked entries.</div>
+    <div class="status-bar">Last updated December 02, 2026 at 12:27 AM CST — 7 below-MAP listing(s) found across 22 checked entries.</div>
     <table>
       <thead><tr><th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th></tr></thead>
       <tbody>
@@ -80,6 +80,24 @@
           <td>$80.33</td>
           <td><strong>$68.00</strong></td>
           <td>-$12.33</td>
+          <td><span class="badge violation">BELOW MAP</span></td>
+        </tr>
+        <tr class="violation">
+          <td>Autoality Incorporated</td>
+          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-XR03-50-ml-459p9051.htm" target="_blank">XR03 (NR004)</a></td>
+          <td>$94.50</td>
+          <td>$80.33</td>
+          <td><strong>$68.99</strong></td>
+          <td>-$11.34</td>
+          <td><span class="badge violation">BELOW MAP</span></td>
+        </tr>
+        <tr class="violation">
+          <td>Autoality Incorporated</td>
+          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-Rapid-Shine-500-ml-459p9297.htm" target="_blank">RapidShine (NR068)</a></td>
+          <td>$27.90</td>
+          <td>$23.71</td>
+          <td><strong>$19.99</strong></td>
+          <td>-$3.72</td>
           <td><span class="badge violation">BELOW MAP</span></td>
         </tr>
         <tr>
@@ -181,14 +199,41 @@
           <td>+$4.34</td>
           <td><span class="badge ok">OK</span></td>
         </tr>
-        <tr class="warn-row">
+        <tr>
           <td>Autoality Incorporated</td>
-          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-NL272-50-ml-459p9057.htm" target="_blank">No pricing data parsed on page</a></td>
-          <td>—</td>
-          <td>—</td>
-          <td>—</td>
-          <td>—</td>
-          <td><span class="badge warn">CHECK LINK</span></td>
+          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-NL272-50-ml-459p9057.htm" target="_blank">NL272 (NR001)</a></td>
+          <td>$385.00</td>
+          <td>$327.25</td>
+          <td><strong>$357.99</strong></td>
+          <td>+$30.74</td>
+          <td><span class="badge ok">OK</span></td>
+        </tr>
+        <tr>
+          <td>Autoality Incorporated</td>
+          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-ZR53-50-ml-459p9050.htm" target="_blank">ZR53 (NR002)</a></td>
+          <td>$126.00</td>
+          <td>$107.10</td>
+          <td><strong>$107.99</strong></td>
+          <td>+$0.89</td>
+          <td><span class="badge ok">OK</span></td>
+        </tr>
+        <tr>
+          <td>Autoality Incorporated</td>
+          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-F2-MetalCoat-50-ml-459p9065.htm" target="_blank">F2 MetalCoat (NR006)</a></td>
+          <td>$44.90</td>
+          <td>$38.16</td>
+          <td><strong>$42.99</strong></td>
+          <td>+$4.83</td>
+          <td><span class="badge ok">OK</span></td>
+        </tr>
+        <tr>
+          <td>Autoality Incorporated</td>
+          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-CabinCare-500-ml-459p9084.htm" target="_blank">CabinCare (NR014)</a></td>
+          <td>$37.50</td>
+          <td>$31.88</td>
+          <td><strong>$52.99</strong></td>
+          <td>+$21.11</td>
+          <td><span class="badge ok">OK</span></td>
         </tr></tbody>
     </table>
   </div>
