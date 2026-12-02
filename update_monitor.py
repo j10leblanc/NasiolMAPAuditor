@@ -43,12 +43,12 @@ STORES = [
         "name": "Turco Auto Detailing",
         "base": "https://www.turcoautodetailing.com",
         "urls": [
-            "https://www.turcoautodetailing.com/online-store/Nasiol-CabinCare-500ml-Nano-Coating-For-Fabric-p819413011?_escaped_fragment_=",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-XR03-Ceramic-Coating-Professional-Grade-Hydrophobic-Paint-Protection-p819413031?_escaped_fragment_=",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-ZR53-Nano-Ceramic-Coating-50ml-p819413845?_escaped_fragment_=",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-Rapid-Shine-Instant-Spray-Ceramic-Coating-&-Gloss-Booster-Quick-Shine-500ml-p819413820?_escaped_fragment_=",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-NL272-Ultimate-Nano-Ceramic-Coating-50ml-p819413192?_escaped_fragment_=",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-MetalCoat-F2-Nano-Ceramic-Coating-Spray-50ml-p819414309?_escaped_fragment_="
+            "https://www.turcoautodetailing.com/online-store/Nasiol-CabinCare-500ml-Nano-Coating-For-Fabric-p819413011",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-XR03-Ceramic-Coating-Professional-Grade-Hydrophobic-Paint-Protection-p819413031",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-ZR53-Nano-Ceramic-Coating-50ml-p819413845",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-Rapid-Shine-Instant-Spray-Ceramic-Coating-&-Gloss-Booster-Quick-Shine-500ml-p819413820",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-NL272-Ultimate-Nano-Ceramic-Coating-50ml-p819413192",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-MetalCoat-F2-Nano-Ceramic-Coating-Spray-50ml-p819414309"
         ]
     },
     {
@@ -128,8 +128,8 @@ def extract_lowest_price(text):
     valid_prices = [p for p in prices if p > 1.0]
     return min(valid_prices) if valid_prices else None
 
-def extract_single_page_price(soup):
-    # 1. Check meta itemprop="price" or OpenGraph price tags (common on Ecwid, Shift4Shop, BigCommerce)
+def extract_single_page_price(soup, url=""):
+    # 1. Check meta itemprop="price" or OpenGraph price tags
     for selector, attr in [
         ("meta[itemprop='price']", "content"),
         ("meta[property='product:price:amount']", "content"),
@@ -169,11 +169,23 @@ def extract_single_page_price(soup):
                     except (TypeError, ValueError):
                         pass
 
-    # 3. Fallback to main product container text
+    # 3. Ecwid / JavaScript payload fallback (parses raw HTML script tags for "price": 94.50)
+    raw_html = str(soup)
+    if "turcoautodetailing" in url:
+        matches = re.findall(r'["\']price["\']\s*:\s*(\d+\.\d{1,2})', raw_html)
+        valid = [float(m) for m in matches if float(m) > 1.0]
+        if valid:
+            return min(valid)
+
+    # 4. Fallback to main product container text
     main_area = soup.select_one("#pcMainArea, .pcShowProduct, .ecwid-productBrowser, .product-details, main, body")
     if main_area:
-        return extract_lowest_price(main_area.get_text(" ", strip=True))
-    return None
+        text_price = extract_lowest_price(main_area.get_text(" ", strip=True))
+        if text_price:
+            return text_price
+            
+    # 5. Final fallback: regex entire raw HTML for standard dollar patterns
+    return extract_lowest_price(raw_html)
 
 def match_product(text):
     clean = " ".join(text.lower().split())
@@ -269,7 +281,7 @@ def main():
             # Direct product page check
             url_prod = match_product(url.replace("-", " ").replace("_", " "))
             if url_prod and any(m in url for m in DIRECT_PRODUCT_MARKERS):
-                price = extract_single_page_price(soup)
+                price = extract_single_page_price(soup, url)
                 if price:
                     before = len(seen)
                     viol = record_item(all_results, seen, store["name"], url_prod, price, url)
