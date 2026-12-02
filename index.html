@@ -14,7 +14,11 @@
     .status-bar { background: var(--card); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.92rem; }
     table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
     th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
-    th { background: #12221c; color: var(--muted); }
+    th { background: #12221c; color: var(--muted); cursor: pointer; user-select: none; position: relative; }
+    th:hover { background: #1a3028; color: var(--text); }
+    th::after { content: ' ↕'; opacity: 0.3; font-size: 0.8em; }
+    th.asc::after { content: ' ↑'; opacity: 1; }
+    th.desc::after { content: ' ↓'; opacity: 1; }
     tr.violation { background: var(--danger-bg); }
     tr.warn-row td { color: var(--muted); }
     .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; }
@@ -31,11 +35,13 @@
         <h1>Nasiol MAP Auditor v1.0</h1>
         <div class="sub">Checks advertised prices against MAP (15% off MSRP)</div>
       </div>
-      <div class="sub">Prices last updated: <strong>December 02, 2026 at 10:46 AM CST</strong></div>
+      <div class="sub">Prices last updated: <strong>December 02, 2026 at 10:56 AM CST</strong></div>
     </header>
-    <div class="status-bar">Last updated December 02, 2026 at 10:46 AM CST — 28 below-MAP listing(s) found across 62 checked entries.</div>
+    <div class="status-bar">Last updated December 02, 2026 at 10:56 AM CST — 28 below-MAP listing(s) found across 62 checked entries.</div>
     <table>
-      <thead><tr><th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th></tr></thead>
+      <thead><tr>
+        <th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th>
+      </tr></thead>
       <tbody>
         <tr class="violation">
           <td>Car Supplies Warehouse</td>
@@ -615,5 +621,33 @@
         </tr></tbody>
     </table>
   </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const getCellValue = (tr, idx) => tr.children[idx].innerText || tr.children[idx].textContent;
+      const comparer = (idx, asc) => (a, b) => ((v1, v2) => {
+        // Strip out $ + - and commas to allow proper math sorting
+        const num1 = parseFloat(v1.replace(/[^0-9.-]+/g, ''));
+        const num2 = parseFloat(v2.replace(/[^0-9.-]+/g, ''));
+        if (v1 !== '' && v2 !== '' && !isNaN(num1) && !isNaN(num2) && v1.includes('$')) {
+          return num1 - num2;
+        }
+        return v1.toString().localeCompare(v2);
+      })(getCellValue(asc ? a : b, idx), getCellValue(asc ? b : a, idx));
+
+      document.querySelectorAll('th').forEach(th => th.addEventListener('click', (() => {
+        const table = th.closest('table');
+        const tbody = table.querySelector('tbody');
+        const asc = !th.classList.contains('asc');
+        
+        // Reset classes
+        table.querySelectorAll('th').forEach(h => h.classList.remove('asc', 'desc'));
+        th.classList.add(asc ? 'asc' : 'desc');
+        
+        Array.from(tbody.querySelectorAll('tr'))
+          .sort(comparer(Array.from(th.parentNode.children).indexOf(th), asc))
+          .forEach(tr => tbody.appendChild(tr));
+      })));
+    });
+  </script>
 </body>
 </html>
