@@ -17,10 +17,20 @@ PRODUCTS = [
 
 STORES = [
     {"name": "Car Supplies Warehouse", "base": "https://www.carsupplieswarehouse.com", "urls": ["https://www.carsupplieswarehouse.com/collections/nasiol"]},
-    {"name": "Autoality Incorporated", "base": "https://www.autoality.com", "urls": ["https://www.autoality.com/store/pc/Nasiol-c459.htm"]},
     {"name": "The Ceramic Coating Guys", "base": "https://shoptccg.com", "urls": ["https://www.shoptccg.com/collections/ceramic-and-nano-coatings-for-automobile-care"]},
     {"name": "Supreme DA Superstore", "base": "https://supremedetailingsuperstore.com/", "urls": ["https://supremedetailingsuperstore.com/collections/coatings"]},
     {"name": "Professional Cleaning Supply", "base": "https://www.shopatpcs.com", "urls": ["https://shopatpcs.com/product-category/auto-detail-supplies/coatings-auto-detail-supplies/"]}
+    {"name": "Autoality Incorporated",
+    "base": "https://www.autoality.com",
+    "urls": [
+        "https://www.autoality.com/store/pc/Nasiol-NL272-50-ml-459p9057.htm",
+        "https://www.autoality.com/store/pc/Nasiol-ZR53-50-ml-459p9050.htm",
+        "https://www.autoality.com/store/pc/Nasiol-XR03-50-ml-459p9051.htm",
+        "https://www.autoality.com/store/pc/Nasiol-F2-MetalCoat-50-ml-459p9065.htm",
+        "https://www.autoality.com/store/pc/Nasiol-Rapid-Shine-500-ml-459p9297.htm",
+        "https://www.autoality.com/store/pc/Nasiol-CabinCare-500-ml-459p9084.htm"
+    ]
+},
 ]
 
 HEADERS = {
