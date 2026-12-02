@@ -122,7 +122,9 @@ def extract_lowest_price(text):
     return min(valid_prices) if valid_prices else None
 
 def extract_single_page_price(soup, url=""):
-    # 1. Check meta itemprop="price" or OpenGraph price tags
+    raw_html = str(soup)
+
+    # 1. Check meta itemprop="price" or OpenGraph price tags (common on Ecwid, Shift4Shop, BigCommerce)
     for selector, attr in [
         ("meta[itemprop='price']", "content"),
         ("meta[property='product:price:amount']", "content"),
@@ -162,10 +164,10 @@ def extract_single_page_price(soup, url=""):
                     except (TypeError, ValueError):
                         pass
 
-    # 3. Ecwid / JavaScript payload fallback (parses raw HTML script tags for "price": 94.50)
-    raw_html = str(soup)
-    if "turcoautodetailing" in url:
-        matches = re.findall(r'["\']price["\']\s*:\s*(\d+\.\d{1,2})', raw_html)
+    # 3. Ecwid / Wix JavaScript payload fallback (scans raw code for hidden JSON prices)
+    if "turcoautodetailing" in url or "ecwid" in raw_html.lower():
+        # Matches formats like: "price": 94.50, \"price\":126, price: 94.5, defaultPrice": 126
+        matches = re.findall(r'(?i)(?:price|defaultPrice|salePrice)\\?["\']?\s*[:=]\s*\\?["\']?(\d+(?:\.\d{1,2})?)', raw_html)
         valid = [float(m) for m in matches if float(m) > 1.0]
         if valid:
             return min(valid)
@@ -371,7 +373,11 @@ def main():
     .status-bar {{ background: var(--card); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.92rem; }}
     table {{ width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }}
     th, td {{ padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }}
-    th {{ background: #12221c; color: var(--muted); }}
+    th {{ background: #12221c; color: var(--muted); cursor: pointer; user-select: none; position: relative; }}
+    th:hover {{ background: #1a3028; color: var(--text); }}
+    th::after {{ content: ' \u2195'; opacity: 0.3; font-size: 0.8em; }}
+    th.asc::after {{ content: ' \u2191'; opacity: 1; }}
+    th.desc::after {{ content: ' \u2193'; opacity: 1; }}
     tr.violation {{ background: var(--danger-bg); }}
     tr.warn-row td {{ color: var(--muted); }}
     .badge {{ padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; }}
@@ -392,10 +398,40 @@ def main():
     </header>
     <div class="status-bar">{status_msg}</div>
     <table>
-      <thead><tr><th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th></tr></thead>
+      <thead><tr>
+        <th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th>
+      </tr></thead>
       <tbody>{rows_html}</tbody>
     </table>
   </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {{
+      const getCellValue = (tr, idx) => tr.children[idx].innerText || tr.children[idx].textContent;
+      const comparer = (idx, asc) => (a, b) => ((v1, v2) => {{
+        // Strip out $ + - and commas to allow proper math sorting
+        const num1 = parseFloat(v1.replace(/[^0-9.-]+/g, ''));
+        const num2 = parseFloat(v2.replace(/[^0-9.-]+/g, ''));
+        if (v1 !== '' && v2 !== '' && !isNaN(num1) && !isNaN(num2) && v1.includes('$')) {{
+          return num1 - num2;
+        }}
+        return v1.toString().localeCompare(v2);
+      }})(getCellValue(asc ? a : b, idx), getCellValue(asc ? b : a, idx));
+
+      document.querySelectorAll('th').forEach(th => th.addEventListener('click', (() => {{
+        const table = th.closest('table');
+        const tbody = table.querySelector('tbody');
+        const asc = !th.classList.contains('asc');
+        
+        // Reset classes
+        table.querySelectorAll('th').forEach(h => h.classList.remove('asc', 'desc'));
+        th.classList.add(asc ? 'asc' : 'desc');
+        
+        Array.from(tbody.querySelectorAll('tr'))
+          .sort(comparer(Array.from(th.parentNode.children).indexOf(th), asc))
+          .forEach(tr => tbody.appendChild(tr));
+      }})));
+    }});
+  </script>
 </body>
 </html>"""
 
