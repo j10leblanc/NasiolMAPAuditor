@@ -1,6 +1,7 @@
 import os
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
@@ -20,17 +21,18 @@ STORES = [
     {"name": "The Ceramic Coating Guys", "base": "https://shoptccg.com", "urls": ["https://www.shoptccg.com/collections/ceramic-and-nano-coatings-for-automobile-care"]},
     {"name": "Supreme DA Superstore", "base": "https://supremedetailingsuperstore.com/", "urls": ["https://supremedetailingsuperstore.com/collections/coatings"]},
     {"name": "Professional Cleaning Supply", "base": "https://www.shopatpcs.com", "urls": ["https://shopatpcs.com/product-category/auto-detail-supplies/coatings-auto-detail-supplies/"]},
-    {"name": "Autoality Incorporated",
-    "base": "https://www.autoality.com",
-    "urls": [
-        "https://www.autoality.com/store/pc/Nasiol-NL272-50-ml-459p9057.htm",
-        "https://www.autoality.com/store/pc/Nasiol-ZR53-50-ml-459p9050.htm",
-        "https://www.autoality.com/store/pc/Nasiol-XR03-50-ml-459p9051.htm",
-        "https://www.autoality.com/store/pc/Nasiol-F2-MetalCoat-50-ml-459p9065.htm",
-        "https://www.autoality.com/store/pc/Nasiol-Rapid-Shine-500-ml-459p9297.htm",
-        "https://www.autoality.com/store/pc/Nasiol-CabinCare-500-ml-459p9084.htm"
-    ]
-},
+    {
+        "name": "Autoality Incorporated",
+        "base": "https://www.autoality.com",
+        "urls": [
+            "https://www.autoality.com/store/pc/Nasiol-NL272-50-ml-459p9057.htm",
+            "https://www.autoality.com/store/pc/Nasiol-ZR53-50-ml-459p9050.htm",
+            "https://www.autoality.com/store/pc/Nasiol-XR03-50-ml-459p9051.htm",
+            "https://www.autoality.com/store/pc/Nasiol-F2-MetalCoat-50-ml-459p9065.htm",
+            "https://www.autoality.com/store/pc/Nasiol-Rapid-Shine-500-ml-459p9297.htm",
+            "https://www.autoality.com/store/pc/Nasiol-CabinCare-500-ml-459p9084.htm"
+        ]
+    },
 ]
 
 HEADERS = {
@@ -59,6 +61,29 @@ def match_product(text):
             return p
     return None
 
+def record_item(all_results, seen, store_name, prod, price, item_url):
+    key = f"{store_name}|{prod['name']}|{price}"
+    if key in seen:
+        return False
+    seen.add(key)
+
+    map_price = round(prod["msrp"] * 0.85, 2)
+    diff = round(price - map_price, 2)
+    is_violation = price < map_price
+
+    all_results.append({
+        "store": store_name,
+        "product": f"{prod['name']} ({prod['sku']})",
+        "msrp": f"${prod['msrp']:.2f}",
+        "map": f"${map_price:.2f}",
+        "advertised": f"${price:.2f}",
+        "diff": f"{'+' if diff >= 0 else '-'}${abs(diff):.2f}",
+        "isViolation": is_violation,
+        "error": False,
+        "url": item_url
+    })
+    return is_violation
+
 def main():
     all_results = []
     violation_count = 0
@@ -66,6 +91,8 @@ def main():
 
     for store in STORES:
         store_match = 0
+        seen = set()
+
         for url in store["urls"]:
             html = fetch_html(url)
             if not html:
@@ -75,37 +102,45 @@ def main():
                     "isViolation": False, "error": True, "url": url
                 })
                 continue
-            
-            soup = BeautifulSoup(html, "html.parser")
-            blocks = soup.select(".product-card, .grid-product, .product-item, .product, .pcShowProduct, .pcShowProductsGrid, td[valign='top'], article, li, tr")
-            seen = set()
 
+            soup = BeautifulSoup(html, "html.parser")
+
+            # Direct product page check (e.g., Autoality .htm product URLs)
+            url_prod = match_product(url.replace("-", " "))
+            if url_prod and ("459p" in url or "/products/" in url):
+                main_area = soup.select_one("#pcMainArea, .pcShowProduct, main, body")
+                if main_area:
+                    price = extract_lowest_price(main_area.get_text(" ", strip=True))
+                    if price:
+                        before = len(seen)
+                        viol = record_item(all_results, seen, store["name"], url_prod, price, url)
+                        if len(seen) > before:
+                            store_match += 1
+                            success_count += 1
+                            if viol:
+                                violation_count += 1
+                        continue
+
+            # Collection / category page grid parsing
+            blocks = soup.select(".product-card, .grid-product, .product-item, .product, .pcShowProduct, .pcShowProductsGrid, td[valign='top'], article, li, tr")
             for block in blocks:
                 text = block.get_text(" ", strip=True)
                 prod = match_product(text)
-                if not prod: continue
+                if not prod:
+                    continue
                 price = extract_lowest_price(text)
-                if not price: continue
+                if not price:
+                    continue
 
                 link = block.find("a", href=True)
                 item_url = urljoin(store["base"], link["href"]) if link else url
-                key = f"{store['name']}|{prod['name']}|{price}"
-                if key in seen: continue
-                seen.add(key)
-
-                store_match += 1
-                success_count += 1
-                map_price = round(prod["msrp"] * 0.85, 2)
-                diff = round(price - map_price, 2)
-                is_violation = price < map_price
-                if is_violation: violation_count += 1
-
-                all_results.append({
-                    "store": store["name"], "product": f"{prod['name']} ({prod['sku']})",
-                    "msrp": f"${prod['msrp']:.2f}", "map": f"${map_price:.2f}",
-                    "advertised": f"${price:.2f}", "diff": f"{'+' if diff >= 0 else '-'}${abs(diff):.2f}",
-                    "isViolation": is_violation, "error": False, "url": item_url
-                })
+                before = len(seen)
+                viol = record_item(all_results, seen, store["name"], prod, price, item_url)
+                if len(seen) > before:
+                    store_match += 1
+                    success_count += 1
+                    if viol:
+                        violation_count += 1
 
         if store_match == 0 and not any(r["store"] == store["name"] for r in all_results):
             all_results.append({
@@ -128,7 +163,7 @@ def main():
             badge = '<span class="badge violation">BELOW MAP</span>' if r["isViolation"] else '<span class="badge ok">OK</span>'
             row_cls = ' class="violation"' if r["isViolation"] else ""
             adv = f"<strong>{r['advertised']}</strong>"
-            
+
         rows_html += f"""
         <tr{row_cls}>
           <td>{r['store']}</td>
@@ -140,8 +175,8 @@ def main():
           <td>{badge}</td>
         </tr>"""
 
-    timestamp = datetime.now().strftime("%B %d, %Y at %I:%M %p (UTC)")
-    status_msg = f"Scan complete at {timestamp} — {violation_count} below-MAP listing(s) found across {success_count} checked entries."
+    timestamp = datetime.now(ZoneInfo("America/Chicago")).strftime("%B %d, %Y at %I:%M %p %Z")
+    status_msg = f"Last updated {timestamp} — {violation_count} below-MAP listing(s) found across {success_count} checked entries."
 
     html_out = f"""<!DOCTYPE html>
 <html lang="en">
@@ -153,10 +188,9 @@ def main():
     :root {{ --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --danger: #ef4444; --danger-bg: rgba(239, 68, 68, 0.14); --ok: #22c55e; --ok-bg: rgba(34, 197, 94, 0.14); --accent: #38bdf8; }}
     body {{ font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; margin: 0; }}
     .container {{ max-width: 1100px; margin: 0 auto; }}
-    header {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }}
+    header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }}
     h1 {{ margin: 0; font-size: 1.4rem; }}
     .sub {{ color: var(--muted); font-size: 0.9rem; margin-top: 4px; }}
-    .btn {{ background: var(--accent); color: #0f172a; padding: 10px 16px; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.9rem; }}
     .status-bar {{ background: var(--card); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.92rem; }}
     table {{ width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }}
     th, td {{ padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }}
@@ -175,8 +209,9 @@ def main():
     <header>
       <div>
         <h1>Nasiol Below-MAP Price Monitor</h1>
-        <div class="sub">Data collected server-side to bypass browser proxy restrictions.</div>
+        <div class="sub">Checks advertised prices against MAP (15% off MSRP)</div>
       </div>
+      <div class="sub">Prices last updated: <strong>{timestamp}</strong></div>
     </header>
     <div class="status-bar">{status_msg}</div>
     <table>
