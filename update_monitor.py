@@ -27,8 +27,7 @@ STORES = [
     {"name": "Shining Way", "base": "https://shiningwayonline.com/", "urls": ["https://shiningwayonline.com/collections/all"]},
     {"name": "The Refinery Detail Supply House", "base": "https://refineryds.com/", "urls": ["https://refineryds.com/collections/nasiol"]},
     {"name": "Super Detail", "base": "https://www.superdetail.com/", "urls": ["https://www.superdetail.com/collections/nasiol"]},
-    {"name": "Peak Distributing", "base": "https://peakdistributingia.com/", "urls": ["https://peakdistributingia.com/search?q=nasiol"]},
-    {
+        {
         "name": "Autoality Incorporated",
         "base": "https://www.autoality.com",
         "urls": [
@@ -40,18 +39,18 @@ STORES = [
             "https://www.autoality.com/store/pc/Nasiol-CabinCare-500-ml-459p9084.htm"
         ]
     },
-    {
-        "name": "Turco Auto Detailing",
-        "base": "https://www.turcoautodetailing.com",
-        "urls": [
-            "https://www.turcoautodetailing.com/online-store/Nasiol-CabinCare-500ml-Nano-Coating-For-Fabric-p819413011",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-XR03-Ceramic-Coating-Professional-Grade-Hydrophobic-Paint-Protection-p819413031",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-ZR53-Nano-Ceramic-Coating-50ml-p819413845",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-Rapid-Shine-Instant-Spray-Ceramic-Coating-&-Gloss-Booster-Quick-Shine-500ml-p819413820",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-NL272-Ultimate-Nano-Ceramic-Coating-50ml-p819413192",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-MetalCoat-F2-Nano-Ceramic-Coating-Spray-50ml-p819414309"
-        ]
-    },
+   {
+    "name": "Turco Auto Detailing",
+    "base": "https://www.turcoautodetailing.com",
+    "urls": [
+        "https://www.turcoautodetailing.com/online-store/Nasiol-CabinCare-500ml-Nano-Coating-For-Fabric-p819413011?_escaped_fragment_=",
+        "https://www.turcoautodetailing.com/online-store/Nasiol-XR03-Ceramic-Coating-Professional-Grade-Hydrophobic-Paint-Protection-p819413031?_escaped_fragment_=",
+        "https://www.turcoautodetailing.com/online-store/Nasiol-ZR53-Nano-Ceramic-Coating-50ml-p819413845?_escaped_fragment_=",
+        "https://www.turcoautodetailing.com/online-store/Nasiol-Rapid-Shine-Instant-Spray-Ceramic-Coating-&-Gloss-Booster-Quick-Shine-500ml-p819413820?_escaped_fragment_=",
+        "https://www.turcoautodetailing.com/online-store/Nasiol-NL272-Ultimate-Nano-Ceramic-Coating-50ml-p819413192?_escaped_fragment_=",
+        "https://www.turcoautodetailing.com/online-store/Nasiol-MetalCoat-F2-Nano-Ceramic-Coating-Spray-50ml-p819414309?_escaped_fragment_="
+    ]
+},
     {
         "name": "BCI Supply",
         "base": "https://bcisupply.com",
@@ -86,6 +85,17 @@ STORES = [
             "https://www.acpdetail.com/nas151148-nasiol-metalcoat-f2-2021-50ml",
             "https://www.acpdetail.com/nas152042-nasiol-rapidshine-500-ml",
             "https://www.acpdetail.com/nas151153-nasiol-cabincare-2021-500ml"
+        ]
+    },
+    {
+        "name": "Peak Distributing",
+        "base": "https://peakdistributingia.com",
+        "urls": [
+            "https://peakdistributingia.com/collections/nasiol/products/zr53-nano-ceramic-coating",
+            "https://peakdistributingia.com/collections/nasiol/products/xro3-nano-ceramic-coating",
+            "https://peakdistributingia.com/collections/nasiol/products/metal-coat-f2-spray-on-nano-ceramic-coating",
+            "https://peakdistributingia.com/collections/nasiol/products/rapidshine-quick-detailing-spray",
+            "https://peakdistributingia.com/collections/nasiol/products/cabincare-nano-coating"
         ]
     },
 ]
