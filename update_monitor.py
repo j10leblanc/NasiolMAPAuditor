@@ -42,14 +42,7 @@ STORES = [
     {
         "name": "Turco Auto Detailing",
         "base": "https://www.turcoautodetailing.com",
-        "urls": [
-            "https://www.turcoautodetailing.com/online-store/Nasiol-CabinCare-500ml-Nano-Coating-For-Fabric-p819413011",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-XR03-Ceramic-Coating-Professional-Grade-Hydrophobic-Paint-Protection-p819413031",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-ZR53-Nano-Ceramic-Coating-50ml-p819413845",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-Rapid-Shine-Instant-Spray-Ceramic-Coating-&-Gloss-Booster-Quick-Shine-500ml-p819413820",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-NL272-Ultimate-Nano-Ceramic-Coating-50ml-p819413192",
-            "https://www.turcoautodetailing.com/online-store/Nasiol-MetalCoat-F2-Nano-Ceramic-Coating-Spray-50ml-p819414309"
-        ]
+        "urls": ["https://www.turcoautodetailing.com/online-store"]
     },
     {
         "name": "BCI Supply",
