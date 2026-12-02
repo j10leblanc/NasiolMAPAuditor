@@ -39,7 +39,8 @@ def fetch_html(url):
 def extract_lowest_price(text):
     matches = re.findall(r"\$\s*([0-9]{1,4}(?:,[0-9]{3})*\.[0-9]{2})", text)
     prices = [float(m.replace(",", "")) for m in matches]
-    return min([p for p in prices if p > 1.0]) if prices else None
+    valid_prices = [p for p in prices if p > 1.0]
+    return min(valid_prices) if valid_prices else None
 
 def match_product(text):
     clean = " ".join(text.lower().split())
