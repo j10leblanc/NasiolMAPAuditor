@@ -30,7 +30,7 @@ STORES = [
     {"name": "The Refinery Detail Supply House", "base": "https://refineryds.com/", "urls": ["https://refineryds.com/collections/nasiol"]},
     {"name": "Super Detail", "base": "https://www.superdetail.com/", "urls": ["https://www.superdetail.com/collections/nasiol"]},
     {"name": "ACP Detail Supplies", "base": "https://www.acpdetail.com", "urls": ["https://www.acpdetail.com/nasiol-usa"]},
-    {"name": "Peak Distributing", "base": "https://peakdistributingia.com/", "urls": ["https://peakdistributingia.com/collections/nasiol"]},
+    {"name": "Peak Distributing", "base": "https://peakdistributingia.com/", "urls": ["https://peakdistributingia.com/search?q=nasiol"]},
     {"name": "BCI Supply", "base": "https://bcisupply.com/", "urls": ["https://bcisupply.com/search_adv.asp?keyword=ceramic%20coatings&sort=relevance&page=1&pageSize=24&filter=%23Manufacturer%3ANasiol"]},
     {
         "name": "Autoality Incorporated",
