@@ -44,7 +44,7 @@ STORES = [
         ]
     },
      {
-        "name": "Turco Detailing",
+        "name": "Turco Auto Detailing",
         "base": "https://turcoautodetailing.com",
         "urls": [
             "https://www.turcoautodetailing.com/online-store/Nasiol-CabinCare-500ml-Nano-Coating-For-Fabric-p819413011",
@@ -52,7 +52,19 @@ STORES = [
             "https://www.turcoautodetailing.com/online-store/Nasiol-ZR53-Nano-Ceramic-Coating-50ml-p819413845",
             "https://www.turcoautodetailing.com/online-store/Nasiol-Rapid-Shine-Instant-Spray-Ceramic-Coating-&-Gloss-Booster-Quick-Shine-500ml-p819413820",
             "https://www.turcoautodetailing.com/online-store/Nasiol-NL272-Ultimate-Nano-Ceramic-Coating-50ml-p819413192",
-            "hhttps://www.turcoautodetailing.com/online-store/Nasiol-MetalCoat-F2-Nano-Ceramic-Coating-Spray-50ml-p819414309"
+            "https://www.turcoautodetailing.com/online-store/Nasiol-MetalCoat-F2-Nano-Ceramic-Coating-Spray-50ml-p819414309"
+        ]
+    },
+     {
+        "name": "BCI Supply",
+        "base": "bcisupply.com",
+        "urls": [
+            "https://bcisupply.com/Nasiol-CabinCare-500mL_p_2096.html",
+            "https://bcisupply.com/Nasiol-XR03-Nano-Ceramic-Coating-Kit-50mL_p_2092.html",
+            "https://bcisupply.com/Nasiol-ZR53-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2090.html",
+            "https://bcisupply.com/Nasiol-RapidShine-500mL_p_2103.html",
+            "https://bcisupply.com/Nasiol-NL272-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2093.html",
+            "https://bcisupply.com/Nasiol-MetalCoat-50mL_p_2094.html"
         ]
     },
 ]
