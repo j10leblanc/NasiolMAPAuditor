@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup
 PRODUCTS = [
     {"name": "NL272", "sku": "NR001", "msrp": 533.00, "keywords": ["nl272", "nl 272"]},
     {"name": "ZR53", "sku": "NR002", "msrp": 126.00, "keywords": ["zr53", "zr 53"]},
-    {"name": "XR03", "sku": "NR004", "msrp": 94.50, "keywords": ["xr03", "xr 03"]},
+    {"name": "XR03", "sku": "NR004", "msrp": 94.50, "keywords": ["xr03", "xr 03", "xro3"]},
     {"name": "F2 MetalCoat", "sku": "NR006", "msrp": 44.90, "keywords": ["metalcoat f2", "f2 metalcoat", "metal coat f2"]},
     {"name": "RapidShine", "sku": "NR068", "msrp": 27.90, "keywords": ["rapidshine", "rapid shine"]},
     {"name": "CabinCare", "sku": "NR014", "msrp": 37.50, "keywords": ["cabincare", "cabin care"]},
