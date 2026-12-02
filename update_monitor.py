@@ -167,7 +167,6 @@ def main():
         <h1>Nasiol Below-MAP Price Monitor</h1>
         <div class="sub">Data collected server-side to bypass browser proxy restrictions.</div>
       </div>
-      <a class="btn" href="https://github.com/j10leblanc/NasiolMAPAuditor/actions/workflows/update_map.yml" target="_blank">Run Manual Scan</a>
     </header>
     <div class="status-bar">{status_msg}</div>
     <table>
