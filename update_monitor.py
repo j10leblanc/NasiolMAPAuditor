@@ -18,9 +18,9 @@ PRODUCTS = [
 STORES = [
     {"name": "Car Supplies Warehouse", "base": "https://www.carsupplieswarehouse.com", "urls": ["https://www.carsupplieswarehouse.com/collections/nasiol"]},
     {"name": "Autoality Incorporated", "base": "https://www.autoality.com", "urls": ["https://www.autoality.com/store/pc/Nasiol-c459.htm"]},
-    {"name": "Car Lab USA", "base": "https://carlabusa.com", "urls": ["https://carlabusa.com/pages/ceramic-distributor"]},
-    {"name": "Supreme DA Superstore", "base": "https://www.supremedasuperstore.com", "urls": ["https://www.supremedasuperstore.com"]},
-    {"name": "Professional Cleaning Supply", "base": "https://www.shopatpcs.com", "urls": ["https://www.shopatpcs.com"]}
+    {"name": "The Ceramic Coating Guys", "base": "https://shoptccg.com", "urls": ["https://www.shoptccg.com/collections/ceramic-and-nano-coatings-for-automobile-care"]},
+    {"name": "Supreme DA Superstore", "base": "https://supremedetailingsuperstore.com/", "urls": ["https://supremedetailingsuperstore.com/collections/coatings"]},
+    {"name": "Professional Cleaning Supply", "base": "https://www.shopatpcs.com", "urls": ["https://shopatpcs.com/product-category/auto-detail-supplies/coatings-auto-detail-supplies/"]}
 ]
 
 HEADERS = {
