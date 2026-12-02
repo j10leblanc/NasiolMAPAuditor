@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from urllib.parse import urljoin
-import cloudscraper
+import requests
 from bs4 import BeautifulSoup
 
 PRODUCTS = [
@@ -46,13 +46,13 @@ STORES = [
     },
 ]
 
-scraper = cloudscraper.create_scraper(
-    browser={"browser": "chrome", "platform": "windows", "mobile": False}
-)
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+}
 
 def fetch_html(url):
     try:
-        r = scraper.get(url, timeout=20)
+        r = requests.get(url, headers=HEADERS, timeout=15)
         r.raise_for_status()
         return r.text
     except Exception as e:
@@ -172,7 +172,7 @@ def main():
                                 violation_count += 1
                         continue
 
-            # Collection / category page grid parsing (Shopify, WooCommerce, Shift4Shop, Wix/Squarespace)
+            # Collection / category page grid parsing
             blocks = soup.select(
                 ".product-card, .grid-product, .product-item, .product, "
                 ".product-container, .productBlockContainer, .grid-item, "
