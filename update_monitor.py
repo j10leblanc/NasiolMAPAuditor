@@ -107,4 +107,123 @@ def main():
 
             # Direct product page check (e.g., Autoality .htm product URLs)
             url_prod = match_product(url.replace("-", " "))
-            if url_prod and ("459p" in url or
+            if url_prod and ("459p" in url or "/products/" in url):
+                main_area = soup.select_one("#pcMainArea, .pcShowProduct, main, body")
+                if main_area:
+                    price = extract_lowest_price(main_area.get_text(" ", strip=True))
+                    if price:
+                        before = len(seen)
+                        viol = record_item(all_results, seen, store["name"], url_prod, price, url)
+                        if len(seen) > before:
+                            store_match += 1
+                            success_count += 1
+                            if viol:
+                                violation_count += 1
+                        continue
+
+            # Collection / category page grid parsing
+            blocks = soup.select(".product-card, .grid-product, .product-item, .product, .pcShowProduct, .pcShowProductsGrid, td[valign='top'], article, li, tr")
+            for block in blocks:
+                text = block.get_text(" ", strip=True)
+                prod = match_product(text)
+                if not prod:
+                    continue
+                price = extract_lowest_price(text)
+                if not price:
+                    continue
+
+                link = block.find("a", href=True)
+                item_url = urljoin(store["base"], link["href"]) if link else url
+                before = len(seen)
+                viol = record_item(all_results, seen, store["name"], prod, price, item_url)
+                if len(seen) > before:
+                    store_match += 1
+                    success_count += 1
+                    if viol:
+                        violation_count += 1
+
+        if store_match == 0 and not any(r["store"] == store["name"] for r in all_results):
+            all_results.append({
+                "store": store["name"], "product": "No pricing data parsed on page",
+                "msrp": "—", "map": "—", "advertised": "—", "diff": "—",
+                "isViolation": False, "error": True, "url": store["urls"][0]
+            })
+
+    # Sort violations to the top, followed by OK rows, and CHECK LINK rows at the bottom
+    all_results.sort(key=lambda x: (not x["isViolation"], x["error"]))
+
+    # Generate HTML Rows
+    rows_html = ""
+    for r in all_results:
+        if r["error"]:
+            badge = '<span class="badge warn">CHECK LINK</span>'
+            row_cls = ' class="warn-row"'
+            adv = r["advertised"]
+        else:
+            badge = '<span class="badge violation">BELOW MAP</span>' if r["isViolation"] else '<span class="badge ok">OK</span>'
+            row_cls = ' class="violation"' if r["isViolation"] else ""
+            adv = f"<strong>{r['advertised']}</strong>"
+
+        rows_html += f"""
+        <tr{row_cls}>
+          <td>{r['store']}</td>
+          <td><a class="link" href="{r['url']}" target="_blank">{r['product']}</a></td>
+          <td>{r['msrp']}</td>
+          <td>{r['map']}</td>
+          <td>{adv}</td>
+          <td>{r['diff']}</td>
+          <td>{badge}</td>
+        </tr>"""
+
+    timestamp = datetime.now(ZoneInfo("America/Chicago")).strftime("%B %d, %Y at %I:%M %p %Z")
+    status_msg = f"Last updated {timestamp} — {violation_count} below-MAP listing(s) found across {success_count} checked entries."
+
+    html_out = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nasiol MAP Monitor</title>
+  <style>
+    :root {{ --bg: #0f1c18; --card: #162822; --border: #243e35; --text: #f3f7f5; --muted: #9eb5ac; --danger: #e05252; --danger-bg: rgba(224, 82, 82, 0.16); --ok: #4ade80; --ok-bg: rgba(74, 222, 128, 0.13); --accent: #5eead4; }}
+    body {{ font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; margin: 0; }}
+    .container {{ max-width: 1100px; margin: 0 auto; }}
+    header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }}
+    h1 {{ margin: 0; font-size: 1.4rem; }}
+    .sub {{ color: var(--muted); font-size: 0.9rem; margin-top: 4px; }}
+    .status-bar {{ background: var(--card); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.92rem; }}
+    table {{ width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }}
+    th, td {{ padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }}
+    th {{ background: #12221c; color: var(--muted); }}
+    tr.violation {{ background: var(--danger-bg); }}
+    tr.warn-row td {{ color: var(--muted); }}
+    .badge {{ padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; }}
+    .badge.violation {{ background: var(--danger); color: #fff; }}
+    .badge.ok {{ background: var(--ok-bg); color: var(--ok); }}
+    .badge.warn {{ background: #243e35; color: #cfe0d9; }}
+    a.link {{ color: var(--accent); text-decoration: none; }}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Nasiol Below-MAP Price Monitor</h1>
+        <div class="sub">Checks advertised prices against MAP (15% off MSRP)</div>
+      </div>
+      <div class="sub">Prices last updated: <strong>{timestamp}</strong></div>
+    </header>
+    <div class="status-bar">{status_msg}</div>
+    <table>
+      <thead><tr><th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th></tr></thead>
+      <tbody>{rows_html}</tbody>
+    </table>
+  </div>
+</body>
+</html>"""
+
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+if __name__ == "__main__":
+    main()
