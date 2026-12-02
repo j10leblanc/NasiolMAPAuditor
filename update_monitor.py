@@ -58,4 +58,334 @@ STORES = [
         "urls": [
             "https://bcisupply.com/Nasiol-CabinCare-500mL_p_2096.html",
             "https://bcisupply.com/Nasiol-XR03-Nano-Ceramic-Coating-Kit-50mL_p_2092.html",
-            "
+            "https://bcisupply.com/Nasiol-ZR53-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2090.html",
+            "https://bcisupply.com/Nasiol-RapidShine-500mL_p_2103.html",
+            "https://bcisupply.com/Nasiol-NL272-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2093.html",
+            "https://bcisupply.com/Nasiol-MetalCoat-50mL_p_2094.html"
+        ]
+    },
+    {
+        "name": "Eagle Sales",
+        "base": "https://eaglesalesusa.com",
+        "urls": [
+            "https://eaglesalesusa.com/nasiol-nl272.html",
+            "https://eaglesalesusa.com/nasiol-zr53.html",
+            "https://eaglesalesusa.com/nasiol-XR03.html",
+            "https://eaglesalesusa.com/nasiol-metalcoat-f2.html",
+            "https://eaglesalesusa.com/nasiol-rapidshine.html",
+            "https://eaglesalesusa.com/nasiol-cabincare.html"
+        ]
+    },
+    {
+        "name": "ACP Detail Supplies",
+        "base": "https://www.acpdetail.com",
+        "urls": [
+            "https://www.acpdetail.com/nas151145-nasiol-nl272-2021-50ml",
+            "https://www.acpdetail.com/nas151129-nasiol-zr53-2021-50ml",
+            "https://www.acpdetail.com/nas151140-nasiol-xr03-50ml",
+            "https://www.acpdetail.com/nas151148-nasiol-metalcoat-f2-2021-50ml",
+            "https://www.acpdetail.com/nas152042-nasiol-rapidshine-500-ml",
+            "https://www.acpdetail.com/nas151153-nasiol-cabincare-2021-500ml"
+        ]
+    },
+]
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+}
+
+DIRECT_PRODUCT_MARKERS = (
+    "459p",
+    "/products/",
+    "/online-store/",
+    "_p_",
+    "eaglesalesusa.com/nasiol-",
+    "/nas15",
+)
+
+def fetch_html(url):
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        r.raise_for_status()
+        return r.text
+    except Exception as e:
+        print(f"Failed to fetch {url}: {e}")
+        return None
+
+def extract_lowest_price(text):
+    matches = re.findall(r"\$\s*([0-9]{1,4}(?:,[0-9]{3})*\.[0-9]{2})", text)
+    prices = [float(m.replace(",", "")) for m in matches]
+    valid_prices = [p for p in prices if p > 1.0]
+    return min(valid_prices) if valid_prices else None
+
+def extract_single_page_price(soup):
+    # 1. Check meta itemprop="price" or OpenGraph price tags (common on Ecwid, Shift4Shop, BigCommerce)
+    for selector, attr in [
+        ("meta[itemprop='price']", "content"),
+        ("meta[property='product:price:amount']", "content"),
+        ("meta[property='og:price:amount']", "content"),
+    ]:
+        tag = soup.select_one(selector)
+        if tag and tag.get(attr):
+            try:
+                val = float(str(tag[attr]).replace(",", "").strip())
+                if val > 1.0:
+                    return val
+            except ValueError:
+                pass
+
+    # 2. Check JSON-LD offers on single product pages
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "")
+        except Exception:
+            continue
+        items = data if isinstance(data, list) else [data]
+        for entry in items:
+            if not isinstance(entry, dict):
+                continue
+            for node in entry.get("@graph", [entry]):
+                if not isinstance(node, dict):
+                    continue
+                offers = node.get("offers", {})
+                if isinstance(offers, list) and offers:
+                    offers = offers[0]
+                if isinstance(offers, dict):
+                    raw_price = offers.get("price") or offers.get("lowPrice")
+                    try:
+                        val = float(str(raw_price).replace(",", ""))
+                        if val > 1.0:
+                            return val
+                    except (TypeError, ValueError):
+                        pass
+
+    # 3. Fallback to main product container text
+    main_area = soup.select_one("#pcMainArea, .pcShowProduct, .ecwid-productBrowser, .product-details, main, body")
+    if main_area:
+        return extract_lowest_price(main_area.get_text(" ", strip=True))
+    return None
+
+def match_product(text):
+    clean = " ".join(text.lower().split())
+    for p in PRODUCTS:
+        if any(kw in clean for kw in p["keywords"]):
+            return p
+    return None
+
+def record_item(all_results, seen, store_name, prod, price, item_url):
+    key = f"{store_name}|{prod['name']}|{price}"
+    if key in seen:
+        return False
+    seen.add(key)
+
+    map_price = round(prod["msrp"] * 0.85, 2)
+    diff = round(price - map_price, 2)
+    is_violation = price < map_price
+
+    all_results.append({
+        "store": store_name,
+        "product": f"{prod['name']} ({prod['sku']})",
+        "msrp": f"${prod['msrp']:.2f}",
+        "map": f"${map_price:.2f}",
+        "advertised": f"${price:.2f}",
+        "diff": f"{'+' if diff >= 0 else '-'}${abs(diff):.2f}",
+        "isViolation": is_violation,
+        "error": False,
+        "url": item_url
+    })
+    return is_violation
+
+def parse_json_ld(soup, store_name, base_url, page_url, all_results, seen):
+    added = 0
+    violations = 0
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "")
+        except Exception:
+            continue
+
+        items = data if isinstance(data, list) else [data]
+        for entry in items:
+            if not isinstance(entry, dict):
+                continue
+            graph = entry.get("@graph", [entry])
+            for node in graph:
+                if not isinstance(node, dict):
+                    continue
+                name = str(node.get("name", ""))
+                prod = match_product(name)
+                if not prod:
+                    continue
+                offers = node.get("offers", {})
+                if isinstance(offers, list) and offers:
+                    offers = offers[0]
+                if isinstance(offers, dict):
+                    raw_price = offers.get("price") or offers.get("lowPrice")
+                    try:
+                        price = float(str(raw_price).replace(",", ""))
+                    except (TypeError, ValueError):
+                        continue
+                    if price > 1.0:
+                        item_url = urljoin(base_url, str(node.get("url") or offers.get("url") or page_url))
+                        before = len(seen)
+                        viol = record_item(all_results, seen, store_name, prod, price, item_url)
+                        if len(seen) > before:
+                            added += 1
+                            if viol:
+                                violations += 1
+    return added, violations
+
+def main():
+    all_results = []
+    violation_count = 0
+    success_count = 0
+
+    for store in STORES:
+        store_match = 0
+        seen = set()
+
+        for url in store["urls"]:
+            html = fetch_html(url)
+            if not html:
+                all_results.append({
+                    "store": store["name"], "product": "Store blocked automated check",
+                    "msrp": "—", "map": "—", "advertised": "—", "diff": "—",
+                    "isViolation": False, "error": True, "url": url
+                })
+                continue
+
+            soup = BeautifulSoup(html, "html.parser")
+
+            # Direct product page check
+            url_prod = match_product(url.replace("-", " ").replace("_", " "))
+            if url_prod and any(m in url for m in DIRECT_PRODUCT_MARKERS):
+                price = extract_single_page_price(soup)
+                if price:
+                    before = len(seen)
+                    viol = record_item(all_results, seen, store["name"], url_prod, price, url)
+                    if len(seen) > before:
+                        store_match += 1
+                        success_count += 1
+                        if viol:
+                            violation_count += 1
+                continue
+
+            # Collection / category page grid parsing
+            blocks = soup.select(
+                ".product-card, .grid-product, .product-item, .product, "
+                ".product-container, .productBlockContainer, .grid-item, "
+                ".pcShowProduct, .pcShowProductsGrid, td[valign='top'], "
+                "[data-hook='product-item-root'], .sqs-block-product, "
+                "article, li, tr"
+            )
+            for block in blocks:
+                text = block.get_text(" ", strip=True)
+                prod = match_product(text)
+                if not prod:
+                    continue
+                price = extract_lowest_price(text)
+                if not price:
+                    continue
+
+                link = block.find("a", href=True)
+                item_url = urljoin(store["base"], link["href"]) if link else url
+                before = len(seen)
+                viol = record_item(all_results, seen, store["name"], prod, price, item_url)
+                if len(seen) > before:
+                    store_match += 1
+                    success_count += 1
+                    if viol:
+                        violation_count += 1
+
+            # Fallback: JSON-LD structured product schema
+            if store_match == 0:
+                ld_added, ld_viol = parse_json_ld(soup, store["name"], store["base"], url, all_results, seen)
+                store_match += ld_added
+                success_count += ld_added
+                violation_count += ld_viol
+
+        if store_match == 0 and not any(r["store"] == store["name"] for r in all_results):
+            all_results.append({
+                "store": store["name"], "product": "No pricing data parsed on page",
+                "msrp": "—", "map": "—", "advertised": "—", "diff": "—",
+                "isViolation": False, "error": True, "url": store["urls"][0]
+            })
+
+    # Sort violations to the top, followed by OK rows, and CHECK LINK rows at the bottom
+    all_results.sort(key=lambda x: (not x["isViolation"], x["error"]))
+
+    # Generate HTML Rows
+    rows_html = ""
+    for r in all_results:
+        if r["error"]:
+            badge = '<span class="badge warn">CHECK LINK</span>'
+            row_cls = ' class="warn-row"'
+            adv = r["advertised"]
+        else:
+            badge = '<span class="badge violation">BELOW MAP</span>' if r["isViolation"] else '<span class="badge ok">OK</span>'
+            row_cls = ' class="violation"' if r["isViolation"] else ""
+            adv = f"<strong>{r['advertised']}</strong>"
+
+        rows_html += f"""
+        <tr{row_cls}>
+          <td>{r['store']}</td>
+          <td><a class="link" href="{r['url']}" target="_blank">{r['product']}</a></td>
+          <td>{r['msrp']}</td>
+          <td>{r['map']}</td>
+          <td>{adv}</td>
+          <td>{r['diff']}</td>
+          <td>{badge}</td>
+        </tr>"""
+
+    timestamp = datetime.now(ZoneInfo("America/Chicago")).strftime("%B %d, %Y at %I:%M %p %Z")
+    status_msg = f"Last updated {timestamp} — {violation_count} below-MAP listing(s) found across {success_count} checked entries."
+
+    html_out = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nasiol MAP Monitor</title>
+  <style>
+    :root {{ --bg: #0f1c18; --card: #162822; --border: #243e35; --text: #f3f7f5; --muted: #9eb5ac; --danger: #e05252; --danger-bg: rgba(224, 82, 82, 0.16); --ok: #4ade80; --ok-bg: rgba(74, 222, 128, 0.13); --accent: #5eead4; }}
+    body {{ font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; margin: 0; }}
+    .container {{ max-width: 1100px; margin: 0 auto; }}
+    header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }}
+    h1 {{ margin: 0; font-size: 1.4rem; }}
+    .sub {{ color: var(--muted); font-size: 0.9rem; margin-top: 4px; }}
+    .status-bar {{ background: var(--card); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.92rem; }}
+    table {{ width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }}
+    th, td {{ padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }}
+    th {{ background: #12221c; color: var(--muted); }}
+    tr.violation {{ background: var(--danger-bg); }}
+    tr.warn-row td {{ color: var(--muted); }}
+    .badge {{ padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; }}
+    .badge.violation {{ background: var(--danger); color: #fff; }}
+    .badge.ok {{ background: var(--ok-bg); color: var(--ok); }}
+    .badge.warn {{ background: #243e35; color: #cfe0d9; }}
+    a.link {{ color: var(--accent); text-decoration: none; }}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Nasiol MAP Auditor v1.0</h1>
+        <div class="sub">Checks advertised prices against MAP (15% off MSRP)</div>
+      </div>
+      <div class="sub">Prices last updated: <strong>{timestamp}</strong></div>
+    </header>
+    <div class="status-bar">{status_msg}</div>
+    <table>
+      <thead><tr><th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th></tr></thead>
+      <tbody>{rows_html}</tbody>
+    </table>
+  </div>
+</body>
+</html>"""
+
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+if __name__ == "__main__":
+    main()
