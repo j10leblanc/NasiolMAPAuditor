@@ -21,6 +21,17 @@ STORES = [
     {"name": "The Ceramic Coating Guys", "base": "https://shoptccg.com", "urls": ["https://www.shoptccg.com/collections/ceramic-and-nano-coatings-for-automobile-care"]},
     {"name": "Supreme DA Superstore", "base": "https://supremedetailingsuperstore.com/", "urls": ["https://supremedetailingsuperstore.com/collections/coatings"]},
     {"name": "Professional Cleaning Supply", "base": "https://www.shopatpcs.com", "urls": ["https://shopatpcs.com/product-category/auto-detail-supplies/coatings-auto-detail-supplies/"]},
+    {"name": "Eagle Sales USA", "base": "https://www.eaglesalesusa.com", "urls": ["https://eaglesalesusa.com/products.html#carnano"]},
+    {"name": "Grand Junction Detail Supply", "base": "https://imagefxgj.com", "urls": ["https://imagefxgj.com/p/nasiol/"]},
+    {"name": "SNS Auto Supply", "base": "https://snsautosupply.com/", "urls": ["https://snsautosupply.com/collections/coatings?filter.p.vendor=Nasiol"]},
+    {"name": "Shining Way", "base": "https://shiningwayonline.com/", "urls": ["https://shiningwayonline.com/collections/all"]},
+    {"name": "Turco Auto Detailing", "base": "https://www.turcoautodetailing.com", "urls": ["https://www.turcoautodetailing.com/online-store/NASIOL-c192085753"]},
+    {"name": "The Refinery Detail Supply House", "base": "https://refineryds.com/", "urls": ["hhttps://refineryds.com/collections/nasiol"]},
+    {"name": "Super Detail", "base": "https://www.superdetail.com/", "urls": ["https://www.superdetail.com/collections/nasiol"]},
+    {"name": "ACP Detail Supplies", "base": "acpdetail.com", "urls": ["https://www.acpdetail.com/nasiol-usa"]},
+    {"name": "Peak Distributing", "base": "https://peakdistributingia.com/", "urls": ["https://peakdistributingia.com/collections/nasiol"]},
+    {"name": "BCI Supply", "base": "https://bcisupply.com/", "urls": ["https://bcisupply.com/search_adv.asp?keyword=ceramic%20coatings&sort=relevance&page=1&pageSize=24&filter=%23Manufacturer%3ANasiol"]},
+    {"name": "ACP Detail Supplies", "base": "acpdetail.com", "urls": ["https://www.acpdetail.com/nasiol-usa"]},
     {
         "name": "Autoality Incorporated",
         "base": "https://www.autoality.com",
@@ -208,7 +219,7 @@ def main():
   <div class="container">
     <header>
       <div>
-        <h1>Nasiol Below-MAP Price Monitor</h1>
+        <h1>Nasiol MAP Auditor v1.0</h1>
         <div class="sub">Checks advertised prices against MAP (15% off MSRP)</div>
       </div>
       <div class="sub">Prices last updated: <strong>{timestamp}</strong></div>
