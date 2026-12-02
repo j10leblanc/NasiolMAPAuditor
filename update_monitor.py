@@ -77,6 +77,18 @@ STORES = [
             "https://eaglesalesusa.com/nasiol-cabincare.html"
         ]
     },
+    {
+        "name": "ACP Detail Supplies",
+        "base": "https://www.acpdetail.com/",
+        "urls": [
+            "https://www.acpdetail.com/nas151145-nasiol-nl272-2021-50ml",
+            "https://www.acpdetail.com/nas151129-nasiol-zr53-2021-50ml",
+            "https://www.acpdetail.com/nas151140-nasiol-xr03-50ml",
+            "https://www.acpdetail.com/nas151148-nasiol-metalcoat-f2-2021-50ml",
+            "https://www.acpdetail.com/nas152042-nasiol-rapidshine-500-ml",
+            "https://www.acpdetail.com/nas151153-nasiol-cabincare-2021-500ml"
+        ]
+    },
 ]
 
 HEADERS = {
