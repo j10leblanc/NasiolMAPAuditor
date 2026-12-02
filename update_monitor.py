@@ -1,0 +1,184 @@
+import os
+import re
+from datetime import datetime
+from urllib.parse import urljoin
+import requests
+from bs4 import BeautifulSoup
+
+PRODUCTS = [
+    {"name": "NL272", "sku": "NR001", "msrp": 385.00, "keywords": ["nl272", "nl 272"]},
+    {"name": "ZR53", "sku": "NR002", "msrp": 126.00, "keywords": ["zr53", "zr 53"]},
+    {"name": "XR03", "sku": "NR004", "msrp": 94.50, "keywords": ["xr03", "xr 03"]},
+    {"name": "F2 MetalCoat", "sku": "NR006", "msrp": 44.90, "keywords": ["metalcoat f2", "f2 metalcoat", "metal coat f2"]},
+    {"name": "RapidShine", "sku": "NR068", "msrp": 27.90, "keywords": ["rapidshine", "rapid shine"]},
+    {"name": "CabinCare", "sku": "NR014", "msrp": 37.50, "keywords": ["cabincare", "cabin care"]},
+    {"name": "CabinShine", "sku": "NR018", "msrp": 15.00, "keywords": ["cabinshine", "cabin shine"]}
+]
+
+STORES = [
+    {"name": "Car Supplies Warehouse", "base": "https://www.carsupplieswarehouse.com", "urls": ["https://www.carsupplieswarehouse.com/collections/nasiol"]},
+    {"name": "Autoality Incorporated", "base": "https://www.autoality.com", "urls": ["https://www.autoality.com/store/pc/Nasiol-c459.htm"]},
+    {"name": "Car Lab USA", "base": "https://carlabusa.com", "urls": ["https://carlabusa.com/pages/ceramic-distributor"]},
+    {"name": "Supreme DA Superstore", "base": "https://www.supremedasuperstore.com", "urls": ["https://www.supremedasuperstore.com"]},
+    {"name": "Professional Cleaning Supply", "base": "https://www.shopatpcs.com", "urls": ["https://www.shopatpcs.com"]}
+]
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+}
+
+def fetch_html(url):
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        r.raise_for_status()
+        return r.text
+    except Exception as e:
+        print(f"Failed to fetch {url}: {e}")
+        return None
+
+def extract_lowest_price(text):
+    matches = re.findall(r"\$\s*([0-9]{1,4}(?:,[0-9]{3})*\.[0-9]{2})", text)
+    prices = [float(m.replace(",", "")) for m in matches]
+    return min([p for p in prices if p > 1.0]) if prices else None
+
+def match_product(text):
+    clean = " ".join(text.lower().split())
+    for p in PRODUCTS:
+        if any(kw in clean for kw in p["keywords"]):
+            return p
+    return None
+
+def main():
+    all_results = []
+    violation_count = 0
+    success_count = 0
+
+    for store in STORES:
+        store_match = 0
+        for url in store["urls"]:
+            html = fetch_html(url)
+            if not html:
+                all_results.append({
+                    "store": store["name"], "product": "Store blocked automated check",
+                    "msrp": "—", "map": "—", "advertised": "—", "diff": "—",
+                    "isViolation": False, "error": True, "url": url
+                })
+                continue
+            
+            soup = BeautifulSoup(html, "html.parser")
+            blocks = soup.select(".product-card, .grid-product, .product-item, .product, article, li, tr")
+            seen = set()
+
+            for block in blocks:
+                text = block.get_text(" ", strip=True)
+                prod = match_product(text)
+                if not prod: continue
+                price = extract_lowest_price(text)
+                if not price: continue
+
+                link = block.find("a", href=True)
+                item_url = urljoin(store["base"], link["href"]) if link else url
+                key = f"{store['name']}|{prod['name']}|{price}"
+                if key in seen: continue
+                seen.add(key)
+
+                store_match += 1
+                success_count += 1
+                map_price = round(prod["msrp"] * 0.85, 2)
+                diff = round(price - map_price, 2)
+                is_violation = price < map_price
+                if is_violation: violation_count += 1
+
+                all_results.append({
+                    "store": store["name"], "product": f"{prod['name']} ({prod['sku']})",
+                    "msrp": f"${prod['msrp']:.2f}", "map": f"${map_price:.2f}",
+                    "advertised": f"${price:.2f}", "diff": f"{'+' if diff >= 0 else '-'}${abs(diff):.2f}",
+                    "isViolation": is_violation, "error": False, "url": item_url
+                })
+
+        if store_match == 0 and not any(r["store"] == store["name"] for r in all_results):
+            all_results.append({
+                "store": store["name"], "product": "No pricing data parsed on page",
+                "msrp": "—", "map": "—", "advertised": "—", "diff": "—",
+                "isViolation": False, "error": True, "url": store["urls"][0]
+            })
+
+    # Sort violations to the top
+    all_results.sort(key=lambda x: (not x["isViolation"], x["error"]))
+
+    # Generate HTML Rows
+    rows_html = ""
+    for r in all_results:
+        if r["error"]:
+            badge = '<span class="badge warn">CHECK LINK</span>'
+            row_cls = ' class="warn-row"'
+            adv = r["advertised"]
+        else:
+            badge = '<span class="badge violation">BELOW MAP</span>' if r["isViolation"] else '<span class="badge ok">OK</span>'
+            row_cls = ' class="violation"' if r["isViolation"] else ""
+            adv = f"<strong>{r['advertised']}</strong>"
+            
+        rows_html += f"""
+        <tr{row_cls}>
+          <td>{r['store']}</td>
+          <td><a class="link" href="{r['url']}" target="_blank">{r['product']}</a></td>
+          <td>{r['msrp']}</td>
+          <td>{r['map']}</td>
+          <td>{adv}</td>
+          <td>{r['diff']}</td>
+          <td>{badge}</td>
+        </tr>"""
+
+    timestamp = datetime.now().strftime("%B %d, %Y at %I:%M %p (UTC)")
+    status_msg = f"Scan complete at {timestamp} — {violation_count} below-MAP listing(s) found across {success_count} checked entries."
+
+    html_out = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nasiol MAP Monitor</title>
+  <style>
+    :root {{ --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --danger: #ef4444; --danger-bg: rgba(239, 68, 68, 0.14); --ok: #22c55e; --ok-bg: rgba(34, 197, 94, 0.14); --accent: #38bdf8; }}
+    body {{ font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; margin: 0; }}
+    .container {{ max-width: 1100px; margin: 0 auto; }}
+    header {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }}
+    h1 {{ margin: 0; font-size: 1.4rem; }}
+    .sub {{ color: var(--muted); font-size: 0.9rem; margin-top: 4px; }}
+    .btn {{ background: var(--accent); color: #0f172a; padding: 10px 16px; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.9rem; }}
+    .status-bar {{ background: var(--card); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.92rem; }}
+    table {{ width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }}
+    th, td {{ padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }}
+    th {{ background: #162032; color: var(--muted); }}
+    tr.violation {{ background: var(--danger-bg); }}
+    tr.warn-row td {{ color: var(--muted); }}
+    .badge {{ padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; }}
+    .badge.violation {{ background: var(--danger); color: #fff; }}
+    .badge.ok {{ background: var(--ok-bg); color: var(--ok); }}
+    .badge.warn {{ background: #334155; color: #cbd5e1; }}
+    a.link {{ color: var(--accent); text-decoration: none; }}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Nasiol Below-MAP Price Monitor</h1>
+        <div class="sub">Data collected server-side to bypass browser proxy restrictions.</div>
+      </div>
+      <a class="btn" href="https://github.com/j10leblanc/NasiolMAPAuditor/actions/workflows/update_map.yml" target="_blank">Run Manual Scan</a>
+    </header>
+    <div class="status-bar">{status_msg}</div>
+    <table>
+      <thead><tr><th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th></tr></thead>
+      <tbody>{rows_html}</tbody>
+    </table>
+  </div>
+</body>
+</html>"""
+
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(html_out)
+
+if __name__ == "__main__":
+    main()
