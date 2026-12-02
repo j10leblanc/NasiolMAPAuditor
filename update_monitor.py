@@ -1,9 +1,10 @@
 import os
 import re
+import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from urllib.parse import urljoin
-import requests
+import cloudscraper
 from bs4 import BeautifulSoup
 
 PRODUCTS = [
@@ -26,12 +27,11 @@ STORES = [
     {"name": "SNS Auto Supply", "base": "https://snsautosupply.com/", "urls": ["https://snsautosupply.com/collections/coatings?filter.p.vendor=Nasiol"]},
     {"name": "Shining Way", "base": "https://shiningwayonline.com/", "urls": ["https://shiningwayonline.com/collections/all"]},
     {"name": "Turco Auto Detailing", "base": "https://www.turcoautodetailing.com", "urls": ["https://www.turcoautodetailing.com/online-store/NASIOL-c192085753"]},
-    {"name": "The Refinery Detail Supply House", "base": "https://refineryds.com/", "urls": ["hhttps://refineryds.com/collections/nasiol"]},
+    {"name": "The Refinery Detail Supply House", "base": "https://refineryds.com/", "urls": ["https://refineryds.com/collections/nasiol"]},
     {"name": "Super Detail", "base": "https://www.superdetail.com/", "urls": ["https://www.superdetail.com/collections/nasiol"]},
-    {"name": "ACP Detail Supplies", "base": "acpdetail.com", "urls": ["https://www.acpdetail.com/nasiol-usa"]},
+    {"name": "ACP Detail Supplies", "base": "https://www.acpdetail.com", "urls": ["https://www.acpdetail.com/nasiol-usa"]},
     {"name": "Peak Distributing", "base": "https://peakdistributingia.com/", "urls": ["https://peakdistributingia.com/collections/nasiol"]},
     {"name": "BCI Supply", "base": "https://bcisupply.com/", "urls": ["https://bcisupply.com/search_adv.asp?keyword=ceramic%20coatings&sort=relevance&page=1&pageSize=24&filter=%23Manufacturer%3ANasiol"]},
-    {"name": "ACP Detail Supplies", "base": "acpdetail.com", "urls": ["https://www.acpdetail.com/nasiol-usa"]},
     {
         "name": "Autoality Incorporated",
         "base": "https://www.autoality.com",
@@ -46,13 +46,13 @@ STORES = [
     },
 ]
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-}
+scraper = cloudscraper.create_scraper(
+    browser={"browser": "chrome", "platform": "windows", "mobile": False}
+)
 
 def fetch_html(url):
     try:
-        r = requests.get(url, headers=HEADERS, timeout=15)
+        r = scraper.get(url, timeout=20)
         r.raise_for_status()
         return r.text
     except Exception as e:
@@ -95,6 +95,46 @@ def record_item(all_results, seen, store_name, prod, price, item_url):
     })
     return is_violation
 
+def parse_json_ld(soup, store_name, base_url, page_url, all_results, seen):
+    added = 0
+    violations = 0
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "")
+        except Exception:
+            continue
+
+        items = data if isinstance(data, list) else [data]
+        for entry in items:
+            if not isinstance(entry, dict):
+                continue
+            graph = entry.get("@graph", [entry])
+            for node in graph:
+                if not isinstance(node, dict):
+                    continue
+                name = str(node.get("name", ""))
+                prod = match_product(name)
+                if not prod:
+                    continue
+                offers = node.get("offers", {})
+                if isinstance(offers, list) and offers:
+                    offers = offers[0]
+                if isinstance(offers, dict):
+                    raw_price = offers.get("price") or offers.get("lowPrice")
+                    try:
+                        price = float(str(raw_price).replace(",", ""))
+                    except (TypeError, ValueError):
+                        continue
+                    if price > 1.0:
+                        item_url = urljoin(base_url, str(node.get("url") or offers.get("url") or page_url))
+                        before = len(seen)
+                        viol = record_item(all_results, seen, store_name, prod, price, item_url)
+                        if len(seen) > before:
+                            added += 1
+                            if viol:
+                                violations += 1
+    return added, violations
+
 def main():
     all_results = []
     violation_count = 0
@@ -132,8 +172,14 @@ def main():
                                 violation_count += 1
                         continue
 
-            # Collection / category page grid parsing
-            blocks = soup.select(".product-card, .grid-product, .product-item, .product, .pcShowProduct, .pcShowProductsGrid, td[valign='top'], article, li, tr")
+            # Collection / category page grid parsing (Shopify, WooCommerce, Shift4Shop, Wix/Squarespace)
+            blocks = soup.select(
+                ".product-card, .grid-product, .product-item, .product, "
+                ".product-container, .productBlockContainer, .grid-item, "
+                ".pcShowProduct, .pcShowProductsGrid, td[valign='top'], "
+                "[data-hook='product-item-root'], .sqs-block-product, "
+                "article, li, tr"
+            )
             for block in blocks:
                 text = block.get_text(" ", strip=True)
                 prod = match_product(text)
@@ -152,6 +198,13 @@ def main():
                     success_count += 1
                     if viol:
                         violation_count += 1
+
+            # Fallback: JSON-LD structured product schema
+            if store_match == 0:
+                ld_added, ld_viol = parse_json_ld(soup, store["name"], store["base"], url, all_results, seen)
+                store_match += ld_added
+                success_count += ld_added
+                violation_count += ld_viol
 
         if store_match == 0 and not any(r["store"] == store["name"] for r in all_results):
             all_results.append({
