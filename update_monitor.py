@@ -26,7 +26,6 @@ STORES = [
     {"name": "Grand Junction Detail Supply", "base": "https://imagefxgj.com", "urls": ["https://imagefxgj.com/p/nasiol/"]},
     {"name": "SNS Auto Supply", "base": "https://snsautosupply.com/", "urls": ["https://snsautosupply.com/collections/coatings?filter.p.vendor=Nasiol"]},
     {"name": "Shining Way", "base": "https://shiningwayonline.com/", "urls": ["https://shiningwayonline.com/collections/all"]},
-    {"name": "Turco Auto Detailing", "base": "https://www.turcoautodetailing.com", "urls": ["https://www.turcoautodetailing.com/online-store/NASIOL-c192085753"]},
     {"name": "The Refinery Detail Supply House", "base": "https://refineryds.com/", "urls": ["https://refineryds.com/collections/nasiol"]},
     {"name": "Super Detail", "base": "https://www.superdetail.com/", "urls": ["https://www.superdetail.com/collections/nasiol"]},
     {"name": "ACP Detail Supplies", "base": "https://www.acpdetail.com", "urls": ["https://www.acpdetail.com/nasiol-usa"]},
@@ -42,6 +41,18 @@ STORES = [
             "https://www.autoality.com/store/pc/Nasiol-F2-MetalCoat-50-ml-459p9065.htm",
             "https://www.autoality.com/store/pc/Nasiol-Rapid-Shine-500-ml-459p9297.htm",
             "https://www.autoality.com/store/pc/Nasiol-CabinCare-500-ml-459p9084.htm"
+        ]
+    },
+     {
+        "name": "Turco Detailing",
+        "base": "https://turcoautodetailing.com",
+        "urls": [
+            "https://www.turcoautodetailing.com/online-store/Nasiol-CabinCare-500ml-Nano-Coating-For-Fabric-p819413011",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-XR03-Ceramic-Coating-Professional-Grade-Hydrophobic-Paint-Protection-p819413031",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-ZR53-Nano-Ceramic-Coating-50ml-p819413845",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-Rapid-Shine-Instant-Spray-Ceramic-Coating-&-Gloss-Booster-Quick-Shine-500ml-p819413820",
+            "https://www.turcoautodetailing.com/online-store/Nasiol-NL272-Ultimate-Nano-Ceramic-Coating-50ml-p819413192",
+            "hhttps://www.turcoautodetailing.com/online-store/Nasiol-MetalCoat-F2-Nano-Ceramic-Coating-Spray-50ml-p819414309"
         ]
     },
 ]
