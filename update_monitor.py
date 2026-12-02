@@ -67,7 +67,7 @@ def main():
                 continue
             
             soup = BeautifulSoup(html, "html.parser")
-            blocks = soup.select(".product-card, .grid-product, .product-item, .product, article, li, tr")
+            blocks = soup.select(".product-card, .grid-product, .product-item, .product, .pcShowProduct, .pcShowProductsGrid, td[valign='top'], article, li, tr")
             seen = set()
 
             for block in blocks:
