@@ -22,7 +22,6 @@ STORES = [
     {"name": "The Ceramic Coating Guys", "base": "https://shoptccg.com", "urls": ["https://www.shoptccg.com/collections/ceramic-and-nano-coatings-for-automobile-care"]},
     {"name": "Supreme DA Superstore", "base": "https://supremedetailingsuperstore.com/", "urls": ["https://supremedetailingsuperstore.com/collections/coatings"]},
     {"name": "Professional Cleaning Supply", "base": "https://www.shopatpcs.com", "urls": ["https://shopatpcs.com/product-category/auto-detail-supplies/coatings-auto-detail-supplies/"]},
-    {"name": "Eagle Sales USA", "base": "https://www.eaglesalesusa.com", "urls": ["https://eaglesalesusa.com/products.html#carnano"]},
     {"name": "Grand Junction Detail Supply", "base": "https://imagefxgj.com", "urls": ["https://imagefxgj.com/p/nasiol/"]},
     {"name": "SNS Auto Supply", "base": "https://snsautosupply.com/", "urls": ["https://snsautosupply.com/collections/coatings?filter.p.vendor=Nasiol"]},
     {"name": "Shining Way", "base": "https://shiningwayonline.com/", "urls": ["https://shiningwayonline.com/collections/all"]},
@@ -30,7 +29,6 @@ STORES = [
     {"name": "Super Detail", "base": "https://www.superdetail.com/", "urls": ["https://www.superdetail.com/collections/nasiol"]},
     {"name": "ACP Detail Supplies", "base": "https://www.acpdetail.com", "urls": ["https://www.acpdetail.com/nasiol-usa"]},
     {"name": "Peak Distributing", "base": "https://peakdistributingia.com/", "urls": ["https://peakdistributingia.com/search?q=nasiol"]},
-    {"name": "BCI Supply", "base": "https://bcisupply.com/", "urls": ["https://bcisupply.com/search_adv.asp?keyword=ceramic%20coatings&sort=relevance&page=1&pageSize=24&filter=%23Manufacturer%3ANasiol"]},
     {
         "name": "Autoality Incorporated",
         "base": "https://www.autoality.com",
@@ -65,6 +63,18 @@ STORES = [
             "https://bcisupply.com/Nasiol-RapidShine-500mL_p_2103.html",
             "https://bcisupply.com/Nasiol-NL272-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2093.html",
             "https://bcisupply.com/Nasiol-MetalCoat-50mL_p_2094.html"
+        ]
+    },
+    {
+        "name": "Eagle Sales",
+        "base": "https://eaglesalesusa.com/",
+        "urls": [
+            "https://eaglesalesusa.com/nasiol-nl272.html",
+            "https://eaglesalesusa.com/nasiol-zr53.html",
+            "https://eaglesalesusa.com/nasiol-XR03.html",
+            "https://eaglesalesusa.com/nasiol-metalcoat-f2.html",
+            "https://eaglesalesusa.com/nasiol-rapidshine.html",
+            "https://eaglesalesusa.com/nasiol-cabincare.html"
         ]
     },
 ]
