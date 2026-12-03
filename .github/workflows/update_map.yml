@@ -2,8 +2,9 @@ name: Update MAP Prices
 
 on:
   schedule:
-    - cron: '0 13 * * *' # Runs every day at 8:00 AM Central
-  workflow_dispatch: # Allows you to click a button to run it instantly
+    # Runs at 12:00 UTC every day (06:00 AM CST)
+    - cron: '0 12 * * *'
+  workflow_dispatch:
 
 jobs:
   scrape-and-publish:
