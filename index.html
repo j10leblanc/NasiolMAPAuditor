@@ -1,653 +1,398 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nasiol MAP Monitor</title>
-  <style>
-    :root { --bg: #0f1c18; --card: #162822; --border: #243e35; --text: #f3f7f5; --muted: #9eb5ac; --danger: #e05252; --danger-bg: rgba(224, 82, 82, 0.16); --ok: #4ade80; --ok-bg: rgba(74, 222, 128, 0.13); --accent: #5eead4; }
-    body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; margin: 0; }
-    .container { max-width: 1100px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
-    h1 { margin: 0; font-size: 1.4rem; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .status-bar { background: var(--card); border: 1px solid var(--border); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.92rem; }
-    table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
-    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
-    th { background: #12221c; color: var(--muted); cursor: pointer; user-select: none; position: relative; }
-    th:hover { background: #1a3028; color: var(--text); }
-    th::after { content: ' ↕'; opacity: 0.3; font-size: 0.8em; }
-    th.asc::after { content: ' ↑'; opacity: 1; }
-    th.desc::after { content: ' ↓'; opacity: 1; }
-    tr.violation { background: var(--danger-bg); }
-    tr.warn-row td { color: var(--muted); }
-    .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; }
-    .badge.violation { background: var(--danger); color: #fff; }
-    .badge.ok { background: var(--ok-bg); color: var(--ok); }
-    .badge.warn { background: #243e35; color: #cfe0d9; }
-    a.link { color: var(--accent); text-decoration: none; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Nasiol MAP Compliance Report</title>
+<style>
+  :root {
+    --bg: #f3f5f8; --surface: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0; --border-strong: #cbd5e1;
+    --ink: #0f172a; --text: #1e293b; --muted: #64748b; --faint: #94a3b8;
+    --head: #0b1f1a; --head-text: #e6f2ee; --head-muted: #8fb3a8; --accent: #0f766e; --accent-soft: #ccfbf1;
+    --red: #b42318; --red-bg: #fef3f2; --red-line: #fecdca;
+    --green: #067647; --green-bg: #ecfdf3; --green-line: #abefc6;
+    --amber: #b54708; --amber-bg: #fffaeb; --amber-line: #fedf89;
+    --radius: 10px; --shadow: 0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1210; --surface: #111a17; --surface-2: #0f1714; --border: #1f2d28; --border-strong: #2c3f38;
+      --ink: #f1f5f4; --text: #dbe5e1; --muted: #8fa39c; --faint: #5f736c;
+      --head: #07100d; --accent: #2dd4bf; --accent-soft: #0f2f2a;
+      --red: #f97066; --red-bg: #2a1413; --red-line: #55221e;
+      --green: #47cd89; --green-bg: #0f2419; --green-line: #1d4a33;
+      --amber: #fdb022; --amber-bg: #2a1f0b; --amber-line: #4e3a12;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .num, td.n, th.n { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  .masthead { background: var(--head); color: var(--head-text); padding: 28px 0 72px; }
+  .masthead .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--head-muted); font-weight: 600; }
+  h1 { margin: 6px 0 4px; font-size: 26px; line-height: 1.2; font-weight: 650; color: #fff; letter-spacing: -.01em; }
+  .masthead .lede { color: var(--head-muted); margin: 0; }
+  .stamp { text-align: right; font-size: 13px; color: var(--head-muted); }
+  .stamp strong { display: block; color: #fff; font-size: 14px; font-weight: 600; }
+  .live { display: inline-flex; align-items: center; gap: 6px; }
+  .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+
+  main.wrap { margin-top: -48px; padding-bottom: 48px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kpi { padding: 16px 18px; position: relative; overflow: hidden; cursor: pointer; text-align: left; font: inherit; color: inherit; transition: border-color .15s, transform .15s; }
+  .kpi:hover { border-color: var(--border-strong); }
+  .kpi[aria-pressed="true"] { border-color: currentColor; }
+  .kpi::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--k, var(--accent)); }
+  .kpi .label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .kpi .value { font-size: 30px; font-weight: 650; color: var(--ink); line-height: 1.15; margin-top: 4px; }
+  .kpi .hint { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .kpi.red { --k: var(--red); } .kpi.red .value { color: var(--red); }
+  .kpi.green { --k: var(--green); }
+  .kpi.amber { --k: var(--amber); }
+  .kpi.neutral { --k: var(--accent); cursor: default; }
+
+  /* Sections */
+  .section { margin-top: 18px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 18px 0; }
+  h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--ink); }
+  .section-head .note { font-size: 12.5px; color: var(--muted); }
+
+  /* Retailer summary */
+  .retailers { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 4px 28px; padding: 12px 18px 16px; }
+  .retailer { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 8px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; background: none; text-align: left; font: inherit; color: inherit; }
+  .retailer:hover { background: var(--surface-2); }
+  .retailer.active { background: var(--surface-2); border-color: var(--border-strong); }
+  .retailer .name { font-weight: 550; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .retailer .count { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .retailer .count b { color: var(--red); font-weight: 650; }
+  .retailer .count b.zero { color: var(--green); }
+  .bar { grid-column: 1 / -1; display: flex; height: 6px; border-radius: 99px; overflow: hidden; background: var(--border); }
+  .bar span { display: block; height: 100%; }
+  .bar .v { background: var(--red); } .bar .o { background: var(--green); } .bar .e { background: var(--amber); }
+
+  /* Toolbar */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
+  .seg button { font: inherit; font-size: 13px; border: 0; background: none; color: var(--muted); padding: 5px 11px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.1); }
+  .seg .c { font-size: 11.5px; color: var(--faint); margin-left: 4px; }
+  .field { font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 10px; height: 34px; }
+  .field:focus, .seg button:focus-visible, .btn:focus-visible, th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input.field { width: 220px; }
+  .spacer { flex: 1; }
+  .btn { font: inherit; font-size: 13px; font-weight: 550; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 12px; height: 34px; cursor: pointer; }
+  .btn:hover { background: var(--surface-2); }
+  .shown { font-size: 12.5px; color: var(--muted); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); border-bottom: 1px solid var(--border); padding: 0; text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  th button { all: unset; display: flex; align-items: center; gap: 4px; padding: 10px 14px; cursor: pointer; width: 100%; box-sizing: border-box; }
+  th.n button { justify-content: flex-end; }
+  th button:hover { color: var(--ink); }
+  th button::after { content: "↕"; opacity: .35; font-size: 11px; }
+  th[aria-sort="ascending"] button::after { content: "↑"; opacity: 1; }
+  th[aria-sort="descending"] button::after { content: "↓"; opacity: 1; }
+  th[aria-sort] button { color: var(--ink); }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+  td.n, th.n { text-align: right; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--surface-2); }
+  tr.is-v td { background: var(--red-bg); }
+  tr.is-v:hover td { background: var(--red-bg); filter: brightness(.985); }
+  tr.is-v td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  tr.is-e td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+  td.store { font-weight: 550; color: var(--ink); }
+  td.prod a { color: var(--accent); text-decoration: none; font-weight: 550; }
+  td.prod a:hover { text-decoration: underline; }
+  td.prod .ext { font-size: 11px; opacity: .6; margin-left: 3px; }
+  .sku { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+  td.adv { font-weight: 650; color: var(--ink); }
+  .neg { color: var(--red); font-weight: 600; }
+  .pos { color: var(--green); }
+  .dim { color: var(--faint); }
+  .note-cell { color: var(--muted); font-style: italic; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; border: 1px solid; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.v { color: var(--red); background: var(--red-bg); border-color: var(--red-line); }
+  .pill.o { color: var(--green); background: var(--green-bg); border-color: var(--green-line); }
+  .pill.e { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-line); }
+  .empty { padding: 40px 18px; text-align: center; color: var(--muted); }
+
+  footer { margin-top: 22px; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .stamp { text-align: left; }
+    input.field { width: 100%; }
+    .toolbar > * { flex: 1 1 auto; }
+    .spacer { display: none; }
+    .section-head { flex-direction: column; gap: 2px; }
+    .retailers { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; font-size: 11px; }
+    .masthead { background: #fff; color: #000; padding: 0 0 12px; border-bottom: 2px solid #000; }
+    h1, .stamp strong { color: #000; } .eyebrow, .lede, .stamp { color: #444; }
+    main { margin-top: 12px; }
+    .toolbar, .retailers-card, .live::before, .kpi::before { display: none !important; }
+    .card { box-shadow: none; }
+    thead th { position: static; }
+    td { padding: 5px 8px; }
+  }
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>Nasiol MAP Auditor v1.0</h1>
-        <div class="sub">Checks advertised prices against MAP (15% off MSRP)</div>
-      </div>
-      <div class="sub">Prices last updated: <strong>December 10, 2026 at 11:34 PM CST</strong></div>
-    </header>
-    <div class="status-bar">Last updated December 10, 2026 at 11:34 PM CST — 28 below-MAP listing(s) found across 62 checked entries.</div>
-    <table>
-      <thead><tr>
-        <th>Store</th><th>Product (SKU)</th><th>MSRP</th><th>MAP Floor</th><th>Advertised</th><th>Diff vs MAP</th><th>Status</th>
-      </tr></thead>
-      <tbody>
-        <tr class="violation">
-          <td>Car Supplies Warehouse</td>
-          <td><a class="link" href="https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-xr03-50ml" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$68.95</strong></td>
-          <td>-$11.38</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Car Supplies Warehouse</td>
-          <td><a class="link" href="https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-nl272-ceramic-coating" target="_blank">NL272 (NR001)</a></td>
-          <td>$533.00</td>
-          <td>$453.05</td>
-          <td><strong>$339.99</strong></td>
-          <td>-$113.06</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Car Supplies Warehouse</td>
-          <td><a class="link" href="https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-rapidshine" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$23.70</strong></td>
-          <td>-$0.01</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Car Supplies Warehouse</td>
-          <td><a class="link" href="https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-cabincare" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$19.99</strong></td>
-          <td>-$11.89</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Professional Cleaning Supply</td>
-          <td><a class="link" href="https://shopatpcs.com/product/nasiol-nl272/" target="_blank">NL272 (NR001)</a></td>
-          <td>$533.00</td>
-          <td>$453.05</td>
-          <td><strong>$357.10</strong></td>
-          <td>-$95.95</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>SNS Auto Supply</td>
-          <td><a class="link" href="https://snsautosupply.com/products/nasiol-nl272-nano-ceramic-coating" target="_blank">NL272 (NR001)</a></td>
-          <td>$533.00</td>
-          <td>$453.05</td>
-          <td><strong>$357.10</strong></td>
-          <td>-$95.95</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>SNS Auto Supply</td>
-          <td><a class="link" href="https://snsautosupply.com/products/nasiol-rapid-shine" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$19.60</strong></td>
-          <td>-$4.11</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>SNS Auto Supply</td>
-          <td><a class="link" href="https://snsautosupply.com/products/nasiol-xr03-nano-ceramic-coating" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$68.00</strong></td>
-          <td>-$12.33</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Shining Way</td>
-          <td><a class="link" href="https://shiningwayonline.com/products/xr03-nano-ceramic-coating?variant=47635345539227" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$68.00</strong></td>
-          <td>-$12.33</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>The Refinery Detail Supply House</td>
-          <td><a class="link" href="https://refineryds.com/products/nasiol-rapid-shine" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$19.99</strong></td>
-          <td>-$3.72</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Super Detail</td>
-          <td><a class="link" href="https://www.superdetail.com/collections/nasiol/products/nasiol-xr03-car-nano-ceramic-coating" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$68.00</strong></td>
-          <td>-$12.33</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Super Detail</td>
-          <td><a class="link" href="https://www.superdetail.com/collections/nasiol/products/nasiol-nl272-ultimate-car-nano-ceramic-coating" target="_blank">NL272 (NR001)</a></td>
-          <td>$533.00</td>
-          <td>$453.05</td>
-          <td><strong>$357.10</strong></td>
-          <td>-$95.95</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Super Detail</td>
-          <td><a class="link" href="https://www.superdetail.com/collections/nasiol/products/nasiol-cabin-shine-trim-and-plastic-protector-restorer" target="_blank">CabinShine (NR018)</a></td>
-          <td>$15.00</td>
-          <td>$12.75</td>
-          <td><strong>$11.10</strong></td>
-          <td>-$1.65</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Super Detail</td>
-          <td><a class="link" href="https://www.superdetail.com/collections/nasiol/products/nasiol-rapidshine-quick-detailer-spray" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$19.60</strong></td>
-          <td>-$4.11</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Autoality Incorporated</td>
-          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-NL272-50-ml-459p9057.htm" target="_blank">NL272 (NR001)</a></td>
-          <td>$533.00</td>
-          <td>$453.05</td>
-          <td><strong>$357.99</strong></td>
-          <td>-$95.06</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Autoality Incorporated</td>
-          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-XR03-50-ml-459p9051.htm" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$68.99</strong></td>
-          <td>-$11.34</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Autoality Incorporated</td>
-          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-Rapid-Shine-500-ml-459p9297.htm" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$19.99</strong></td>
-          <td>-$3.72</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>BCI Supply</td>
-          <td><a class="link" href="https://bcisupply.com/Nasiol-XR03-Nano-Ceramic-Coating-Kit-50mL_p_2092.html" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$68.00</strong></td>
-          <td>-$12.33</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>BCI Supply</td>
-          <td><a class="link" href="https://bcisupply.com/Nasiol-RapidShine-500mL_p_2103.html" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$19.60</strong></td>
-          <td>-$4.11</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>BCI Supply</td>
-          <td><a class="link" href="https://bcisupply.com/Nasiol-NL272-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2093.html" target="_blank">NL272 (NR001)</a></td>
-          <td>$533.00</td>
-          <td>$453.05</td>
-          <td><strong>$357.10</strong></td>
-          <td>-$95.95</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>ACP Detail Supplies</td>
-          <td><a class="link" href="https://www.acpdetail.com/nas151145-nasiol-nl272-2021-50ml" target="_blank">NL272 (NR001)</a></td>
-          <td>$533.00</td>
-          <td>$453.05</td>
-          <td><strong>$354.00</strong></td>
-          <td>-$99.05</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>ACP Detail Supplies</td>
-          <td><a class="link" href="https://www.acpdetail.com/nas151140-nasiol-xr03-50ml" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$68.00</strong></td>
-          <td>-$12.33</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>ACP Detail Supplies</td>
-          <td><a class="link" href="https://www.acpdetail.com/nas152042-nasiol-rapidshine-500-ml" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$19.60</strong></td>
-          <td>-$4.11</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Peak Distributing</td>
-          <td><a class="link" href="https://peakdistributingia.com/collections/nasiol/products/zr53-nano-ceramic-coating" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$99.99</strong></td>
-          <td>-$7.11</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Peak Distributing</td>
-          <td><a class="link" href="https://peakdistributingia.com/collections/nasiol/products/xro3-nano-ceramic-coating" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$69.99</strong></td>
-          <td>-$10.34</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Peak Distributing</td>
-          <td><a class="link" href="https://peakdistributingia.com/collections/nasiol/products/metal-coat-f2-spray-on-nano-ceramic-coating" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$31.99</strong></td>
-          <td>-$6.17</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Peak Distributing</td>
-          <td><a class="link" href="https://peakdistributingia.com/collections/nasiol/products/rapidshine-quick-detailing-spray" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$22.99</strong></td>
-          <td>-$0.72</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr class="violation">
-          <td>Peak Distributing</td>
-          <td><a class="link" href="https://peakdistributingia.com/collections/nasiol/products/cabincare-nano-coating" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$17.99</strong></td>
-          <td>-$13.89</td>
-          <td><span class="badge violation">BELOW MAP</span></td>
-        </tr>
-        <tr>
-          <td>Car Supplies Warehouse</td>
-          <td><a class="link" href="https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-zr53-ceramic-coating-50ml" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Car Supplies Warehouse</td>
-          <td><a class="link" href="https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-metalcoat-f2-50ml" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$38.20</strong></td>
-          <td>+$0.04</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Car Supplies Warehouse</td>
-          <td><a class="link" href="https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-cabinshine-500ml" target="_blank">CabinShine (NR018)</a></td>
-          <td>$15.00</td>
-          <td>$12.75</td>
-          <td><strong>$15.00</strong></td>
-          <td>+$2.25</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>The Ceramic Coating Guys</td>
-          <td><a class="link" href="https://shoptccg.com/products/nasiol-rapidshine-quick-nano-ceramic-coating-spray-500ml" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$23.71</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>The Ceramic Coating Guys</td>
-          <td><a class="link" href="https://shoptccg.com/products/nasiol-metalcoat-f2-nano-ceramic-coating-spray" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$42.50</strong></td>
-          <td>+$4.34</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>The Ceramic Coating Guys</td>
-          <td><a class="link" href="https://shoptccg.com/products/nasiol-xr03" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$80.33</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>The Ceramic Coating Guys</td>
-          <td><a class="link" href="https://shoptccg.com/products/nasiol-zr53-ceramic-coating" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>The Ceramic Coating Guys</td>
-          <td><a class="link" href="https://shoptccg.com/products/nasiol-nl272-ceramic-coating" target="_blank">NL272 (NR001)</a></td>
-          <td>$533.00</td>
-          <td>$453.05</td>
-          <td><strong>$453.05</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Supreme DA Superstore</td>
-          <td><a class="link" href="https://supremedetailingsuperstore.com/products/nasiol-metalcoat-f2-nano-ceramic-coating-spray-50ml?variant=51339710595386" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$39.99</strong></td>
-          <td>+$1.83</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Professional Cleaning Supply</td>
-          <td><a class="link" href="https://shopatpcs.com/product/nasiol-zr53/" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Professional Cleaning Supply</td>
-          <td><a class="link" href="https://shopatpcs.com/product/nasiol-metalcoat-f2-ceramic-coating-spray/" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$42.50</strong></td>
-          <td>+$4.34</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>SNS Auto Supply</td>
-          <td><a class="link" href="https://snsautosupply.com/products/nasiol-zr53-nano-ceramic-coating" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>SNS Auto Supply</td>
-          <td><a class="link" href="https://snsautosupply.com/products/nasiol-metalcoat-f2" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$42.50</strong></td>
-          <td>+$4.34</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>SNS Auto Supply</td>
-          <td><a class="link" href="https://snsautosupply.com/products/nasiol-cabin-care" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$52.40</strong></td>
-          <td>+$20.52</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Shining Way</td>
-          <td><a class="link" href="https://shiningwayonline.com/products/zr53-10h-ceramic-coating?variant=47635345637531" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>The Refinery Detail Supply House</td>
-          <td><a class="link" href="https://refineryds.com/products/nasiol-cabin-care" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$52.99</strong></td>
-          <td>+$21.11</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>The Refinery Detail Supply House</td>
-          <td><a class="link" href="https://refineryds.com/products/nasiol-zr53-nano-ceramic" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>The Refinery Detail Supply House</td>
-          <td><a class="link" href="https://refineryds.com/products/nasiol-cabin-shine-2" target="_blank">CabinShine (NR018)</a></td>
-          <td>$15.00</td>
-          <td>$12.75</td>
-          <td><strong>$12.80</strong></td>
-          <td>+$0.05</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Super Detail</td>
-          <td><a class="link" href="https://www.superdetail.com/collections/nasiol/products/nasiol-metalcoat-f2-spray-nano-ceramic-coating" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$42.50</strong></td>
-          <td>+$4.34</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Super Detail</td>
-          <td><a class="link" href="https://www.superdetail.com/collections/nasiol/products/nasiol-zr53-car-nano-ceramic-coating" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Super Detail</td>
-          <td><a class="link" href="https://www.superdetail.com/collections/nasiol/products/nasiol-cabin-care-nano-coating-for-car-fabric" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$52.40</strong></td>
-          <td>+$20.52</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Autoality Incorporated</td>
-          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-ZR53-50-ml-459p9050.htm" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.99</strong></td>
-          <td>+$0.89</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Autoality Incorporated</td>
-          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-F2-MetalCoat-50-ml-459p9065.htm" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$42.99</strong></td>
-          <td>+$4.83</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Autoality Incorporated</td>
-          <td><a class="link" href="https://www.autoality.com/store/pc/Nasiol-CabinCare-500-ml-459p9084.htm" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$52.99</strong></td>
-          <td>+$21.11</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>BCI Supply</td>
-          <td><a class="link" href="https://bcisupply.com/Nasiol-CabinCare-500mL_p_2096.html" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$52.40</strong></td>
-          <td>+$20.52</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>BCI Supply</td>
-          <td><a class="link" href="https://bcisupply.com/Nasiol-ZR53-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2090.html" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Eagle Sales</td>
-          <td><a class="link" href="https://eaglesalesusa.com/nasiol-zr53.html" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$126.00</strong></td>
-          <td>+$18.90</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Eagle Sales</td>
-          <td><a class="link" href="https://eaglesalesusa.com/nasiol-XR03.html" target="_blank">XR03 (NR004)</a></td>
-          <td>$94.50</td>
-          <td>$80.33</td>
-          <td><strong>$94.50</strong></td>
-          <td>+$14.17</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Eagle Sales</td>
-          <td><a class="link" href="https://eaglesalesusa.com/nasiol-metalcoat-f2.html" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$44.90</strong></td>
-          <td>+$6.74</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Eagle Sales</td>
-          <td><a class="link" href="https://eaglesalesusa.com/nasiol-rapidshine.html" target="_blank">RapidShine (NR068)</a></td>
-          <td>$27.90</td>
-          <td>$23.71</td>
-          <td><strong>$27.90</strong></td>
-          <td>+$4.19</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>Eagle Sales</td>
-          <td><a class="link" href="https://eaglesalesusa.com/nasiol-cabincare.html" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$33.60</strong></td>
-          <td>+$1.72</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>ACP Detail Supplies</td>
-          <td><a class="link" href="https://www.acpdetail.com/nas151129-nasiol-zr53-2021-50ml" target="_blank">ZR53 (NR002)</a></td>
-          <td>$126.00</td>
-          <td>$107.10</td>
-          <td><strong>$107.10</strong></td>
-          <td>+$0.00</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>ACP Detail Supplies</td>
-          <td><a class="link" href="https://www.acpdetail.com/nas151148-nasiol-metalcoat-f2-2021-50ml" target="_blank">F2 MetalCoat (NR006)</a></td>
-          <td>$44.90</td>
-          <td>$38.16</td>
-          <td><strong>$42.50</strong></td>
-          <td>+$4.34</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr>
-          <td>ACP Detail Supplies</td>
-          <td><a class="link" href="https://www.acpdetail.com/nas151153-nasiol-cabincare-2021-500ml" target="_blank">CabinCare (NR014)</a></td>
-          <td>$37.50</td>
-          <td>$31.88</td>
-          <td><strong>$52.40</strong></td>
-          <td>+$20.52</td>
-          <td><span class="badge ok">OK</span></td>
-        </tr>
-        <tr class="warn-row">
-          <td>Grand Junction Detail Supply</td>
-          <td><a class="link" href="https://imagefxgj.com/p/nasiol/" target="_blank">Store blocked automated check</a></td>
-          <td>—</td>
-          <td>—</td>
-          <td>—</td>
-          <td>—</td>
-          <td><span class="badge warn">CHECK LINK</span></td>
-        </tr>
-        <tr class="warn-row">
-          <td>Turco Auto Detailing</td>
-          <td><a class="link" href="https://www.turcoautodetailing.com/online-store" target="_blank">No pricing data parsed on page</a></td>
-          <td>—</td>
-          <td>—</td>
-          <td>—</td>
-          <td>—</td>
-          <td><span class="badge warn">CHECK LINK</span></td>
-        </tr></tbody>
-    </table>
+<header class="masthead">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Nasiol &middot; Pricing compliance</div>
+      <h1>MAP Compliance Report</h1>
+      <p class="lede">Advertised retail prices checked against Minimum Advertised Price (MSRP less <span id="mapPct">15</span>%).</p>
+    </div>
+    <div class="stamp">
+      <span class="live">Last checked</span>
+      <strong>December 10, 2026 at 11:34 PM CST</strong>
+      Refreshed automatically each morning
+    </div>
   </div>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const getCellValue = (tr, idx) => tr.children[idx].innerText || tr.children[idx].textContent;
-      const comparer = (idx, asc) => (a, b) => ((v1, v2) => {
-        // Strip out $ + - and commas to allow proper math sorting
-        const num1 = parseFloat(v1.replace(/[^0-9.-]+/g, ''));
-        const num2 = parseFloat(v2.replace(/[^0-9.-]+/g, ''));
-        if (v1 !== '' && v2 !== '' && !isNaN(num1) && !isNaN(num2) && v1.includes('$')) {
-          return num1 - num2;
-        }
-        return v1.toString().localeCompare(v2);
-      })(getCellValue(asc ? a : b, idx), getCellValue(asc ? b : a, idx));
+</header>
 
-      document.querySelectorAll('th').forEach(th => th.addEventListener('click', (() => {
-        const table = th.closest('table');
-        const tbody = table.querySelector('tbody');
-        const asc = !th.classList.contains('asc');
-        
-        // Reset classes
-        table.querySelectorAll('th').forEach(h => h.classList.remove('asc', 'desc'));
-        th.classList.add(asc ? 'asc' : 'desc');
-        
-        Array.from(tbody.querySelectorAll('tr'))
-          .sort(comparer(Array.from(th.parentNode.children).indexOf(th), asc))
-          .forEach(tr => tbody.appendChild(tr));
-      })));
+<main class="wrap">
+  <section class="kpis" aria-label="Summary">
+    <button class="card kpi red" data-filter="violation" aria-pressed="false">
+      <div class="label">Below MAP</div><div class="value num" id="kV">0</div><div class="hint" id="kVh"></div>
+    </button>
+    <button class="card kpi green" data-filter="ok" aria-pressed="false">
+      <div class="label">Compliant</div><div class="value num" id="kO">0</div><div class="hint" id="kOh"></div>
+    </button>
+    <button class="card kpi amber" data-filter="error" aria-pressed="false">
+      <div class="label">Needs manual check</div><div class="value num" id="kE">0</div><div class="hint">Page blocked or not parsed</div>
+    </button>
+    <div class="card kpi neutral">
+      <div class="label">Retailers in violation</div><div class="value num" id="kR">0</div><div class="hint" id="kRh"></div>
+    </div>
+  </section>
+
+  <section class="card section retailers-card">
+    <div class="section-head">
+      <h2>By retailer</h2>
+      <span class="note">Click a retailer to filter the listings below</span>
+    </div>
+    <div class="retailers" id="retailers"></div>
+  </section>
+
+  <section class="card section">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Status filter" id="seg">
+        <button data-filter="all" aria-pressed="true">All<span class="c" id="cA"></span></button>
+        <button data-filter="violation" aria-pressed="false">Below MAP<span class="c" id="cV"></span></button>
+        <button data-filter="ok" aria-pressed="false">Compliant<span class="c" id="cO"></span></button>
+        <button data-filter="error" aria-pressed="false">Check link<span class="c" id="cE"></span></button>
+      </div>
+      <select class="field" id="storeSel" aria-label="Retailer"><option value="">All retailers</option></select>
+      <input class="field" id="q" type="search" placeholder="Search product, SKU or retailer" aria-label="Search">
+      <span class="spacer"></span>
+      <span class="shown" id="shown"></span>
+      <button class="btn" id="csv" type="button">Export CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-k="store"><button type="button">Retailer</button></th>
+          <th data-k="product"><button type="button">Product</button></th>
+          <th data-k="sku"><button type="button">SKU</button></th>
+          <th data-k="msrp" class="n"><button type="button">MSRP</button></th>
+          <th data-k="map" class="n"><button type="button">MAP</button></th>
+          <th data-k="advertised" class="n"><button type="button">Advertised</button></th>
+          <th data-k="diff" class="n"><button type="button">vs MAP</button></th>
+          <th data-k="pct" class="n"><button type="button">% vs MAP</button></th>
+          <th data-k="status"><button type="button">Status</button></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden>No listings match these filters.</div>
+    </div>
+  </section>
+
+  <footer>
+    <span>MAP = MSRP &times; 0.85, rounded to the cent. A listing is flagged when the advertised price is below MAP. Prices are read from public retailer pages; confirm before acting on a flag.</span>
+    <span id="foot"></span>
+  </footer>
+</main>
+
+<script type="application/json" id="audit-data">{"generated": "December 10, 2026 at 11:34 PM CST", "generatedIso": "2026-12-10T23:34:00-06:00", "mapDiscountPct": 15, "rows": [{"store": "Peak Distributing", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 17.99, "diff": -13.89, "pct": -43.57, "isViolation": true, "error": false, "note": "", "url": "https://peakdistributingia.com/collections/nasiol/products/cabincare-nano-coating"}, {"store": "Car Supplies Warehouse", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 19.99, "diff": -11.89, "pct": -37.3, "isViolation": true, "error": false, "note": "", "url": "https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-cabincare"}, {"store": "Car Supplies Warehouse", "product": "NL272", "sku": "NR001", "msrp": 533.0, "map": 453.05, "advertised": 339.99, "diff": -113.06, "pct": -24.96, "isViolation": true, "error": false, "note": "", "url": "https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-nl272-ceramic-coating"}, {"store": "ACP Detail Supplies", "product": "NL272", "sku": "NR001", "msrp": 533.0, "map": 453.05, "advertised": 354.0, "diff": -99.05, "pct": -21.86, "isViolation": true, "error": false, "note": "", "url": "https://www.acpdetail.com/nas151145-nasiol-nl272-2021-50ml"}, {"store": "Professional Cleaning Supply", "product": "NL272", "sku": "NR001", "msrp": 533.0, "map": 453.05, "advertised": 357.1, "diff": -95.95, "pct": -21.18, "isViolation": true, "error": false, "note": "", "url": "https://shopatpcs.com/product/nasiol-nl272/"}, {"store": "SNS Auto Supply", "product": "NL272", "sku": "NR001", "msrp": 533.0, "map": 453.05, "advertised": 357.1, "diff": -95.95, "pct": -21.18, "isViolation": true, "error": false, "note": "", "url": "https://snsautosupply.com/products/nasiol-nl272-nano-ceramic-coating"}, {"store": "Super Detail", "product": "NL272", "sku": "NR001", "msrp": 533.0, "map": 453.05, "advertised": 357.1, "diff": -95.95, "pct": -21.18, "isViolation": true, "error": false, "note": "", "url": "https://www.superdetail.com/collections/nasiol/products/nasiol-nl272-ultimate-car-nano-ceramic-coating"}, {"store": "BCI Supply", "product": "NL272", "sku": "NR001", "msrp": 533.0, "map": 453.05, "advertised": 357.1, "diff": -95.95, "pct": -21.18, "isViolation": true, "error": false, "note": "", "url": "https://bcisupply.com/Nasiol-NL272-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2093.html"}, {"store": "Autoality Incorporated", "product": "NL272", "sku": "NR001", "msrp": 533.0, "map": 453.05, "advertised": 357.99, "diff": -95.06, "pct": -20.98, "isViolation": true, "error": false, "note": "", "url": "https://www.autoality.com/store/pc/Nasiol-NL272-50-ml-459p9057.htm"}, {"store": "SNS Auto Supply", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 19.6, "diff": -4.11, "pct": -17.33, "isViolation": true, "error": false, "note": "", "url": "https://snsautosupply.com/products/nasiol-rapid-shine"}, {"store": "Super Detail", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 19.6, "diff": -4.11, "pct": -17.33, "isViolation": true, "error": false, "note": "", "url": "https://www.superdetail.com/collections/nasiol/products/nasiol-rapidshine-quick-detailer-spray"}, {"store": "BCI Supply", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 19.6, "diff": -4.11, "pct": -17.33, "isViolation": true, "error": false, "note": "", "url": "https://bcisupply.com/Nasiol-RapidShine-500mL_p_2103.html"}, {"store": "ACP Detail Supplies", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 19.6, "diff": -4.11, "pct": -17.33, "isViolation": true, "error": false, "note": "", "url": "https://www.acpdetail.com/nas152042-nasiol-rapidshine-500-ml"}, {"store": "Peak Distributing", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 31.99, "diff": -6.17, "pct": -16.17, "isViolation": true, "error": false, "note": "", "url": "https://peakdistributingia.com/collections/nasiol/products/metal-coat-f2-spray-on-nano-ceramic-coating"}, {"store": "The Refinery Detail Supply House", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 19.99, "diff": -3.72, "pct": -15.69, "isViolation": true, "error": false, "note": "", "url": "https://refineryds.com/products/nasiol-rapid-shine"}, {"store": "Autoality Incorporated", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 19.99, "diff": -3.72, "pct": -15.69, "isViolation": true, "error": false, "note": "", "url": "https://www.autoality.com/store/pc/Nasiol-Rapid-Shine-500-ml-459p9297.htm"}, {"store": "SNS Auto Supply", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 68.0, "diff": -12.33, "pct": -15.35, "isViolation": true, "error": false, "note": "", "url": "https://snsautosupply.com/products/nasiol-xr03-nano-ceramic-coating"}, {"store": "Shining Way", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 68.0, "diff": -12.33, "pct": -15.35, "isViolation": true, "error": false, "note": "", "url": "https://shiningwayonline.com/products/xr03-nano-ceramic-coating?variant=47635345539227"}, {"store": "Super Detail", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 68.0, "diff": -12.33, "pct": -15.35, "isViolation": true, "error": false, "note": "", "url": "https://www.superdetail.com/collections/nasiol/products/nasiol-xr03-car-nano-ceramic-coating"}, {"store": "BCI Supply", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 68.0, "diff": -12.33, "pct": -15.35, "isViolation": true, "error": false, "note": "", "url": "https://bcisupply.com/Nasiol-XR03-Nano-Ceramic-Coating-Kit-50mL_p_2092.html"}, {"store": "ACP Detail Supplies", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 68.0, "diff": -12.33, "pct": -15.35, "isViolation": true, "error": false, "note": "", "url": "https://www.acpdetail.com/nas151140-nasiol-xr03-50ml"}, {"store": "Car Supplies Warehouse", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 68.95, "diff": -11.38, "pct": -14.17, "isViolation": true, "error": false, "note": "", "url": "https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-xr03-50ml"}, {"store": "Autoality Incorporated", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 68.99, "diff": -11.34, "pct": -14.12, "isViolation": true, "error": false, "note": "", "url": "https://www.autoality.com/store/pc/Nasiol-XR03-50-ml-459p9051.htm"}, {"store": "Super Detail", "product": "CabinShine", "sku": "NR018", "msrp": 15.0, "map": 12.75, "advertised": 11.1, "diff": -1.65, "pct": -12.94, "isViolation": true, "error": false, "note": "", "url": "https://www.superdetail.com/collections/nasiol/products/nasiol-cabin-shine-trim-and-plastic-protector-restorer"}, {"store": "Peak Distributing", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 69.99, "diff": -10.34, "pct": -12.87, "isViolation": true, "error": false, "note": "", "url": "https://peakdistributingia.com/collections/nasiol/products/xro3-nano-ceramic-coating"}, {"store": "Peak Distributing", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 99.99, "diff": -7.11, "pct": -6.64, "isViolation": true, "error": false, "note": "", "url": "https://peakdistributingia.com/collections/nasiol/products/zr53-nano-ceramic-coating"}, {"store": "Peak Distributing", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 22.99, "diff": -0.72, "pct": -3.04, "isViolation": true, "error": false, "note": "", "url": "https://peakdistributingia.com/collections/nasiol/products/rapidshine-quick-detailing-spray"}, {"store": "Car Supplies Warehouse", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 23.7, "diff": -0.01, "pct": -0.04, "isViolation": true, "error": false, "note": "", "url": "https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-rapidshine"}, {"store": "Car Supplies Warehouse", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-zr53-ceramic-coating-50ml"}, {"store": "The Ceramic Coating Guys", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 23.71, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://shoptccg.com/products/nasiol-rapidshine-quick-nano-ceramic-coating-spray-500ml"}, {"store": "The Ceramic Coating Guys", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 80.33, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://shoptccg.com/products/nasiol-xr03"}, {"store": "The Ceramic Coating Guys", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://shoptccg.com/products/nasiol-zr53-ceramic-coating"}, {"store": "The Ceramic Coating Guys", "product": "NL272", "sku": "NR001", "msrp": 533.0, "map": 453.05, "advertised": 453.05, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://shoptccg.com/products/nasiol-nl272-ceramic-coating"}, {"store": "Professional Cleaning Supply", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://shopatpcs.com/product/nasiol-zr53/"}, {"store": "SNS Auto Supply", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://snsautosupply.com/products/nasiol-zr53-nano-ceramic-coating"}, {"store": "Shining Way", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://shiningwayonline.com/products/zr53-10h-ceramic-coating?variant=47635345637531"}, {"store": "The Refinery Detail Supply House", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://refineryds.com/products/nasiol-zr53-nano-ceramic"}, {"store": "Super Detail", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://www.superdetail.com/collections/nasiol/products/nasiol-zr53-car-nano-ceramic-coating"}, {"store": "BCI Supply", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://bcisupply.com/Nasiol-ZR53-Nano-Layer-Ceramic-Coating-Kit-50mL_p_2090.html"}, {"store": "ACP Detail Supplies", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.1, "diff": 0.0, "pct": 0.0, "isViolation": false, "error": false, "note": "", "url": "https://www.acpdetail.com/nas151129-nasiol-zr53-2021-50ml"}, {"store": "Car Supplies Warehouse", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 38.2, "diff": 0.04, "pct": 0.1, "isViolation": false, "error": false, "note": "", "url": "https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-metalcoat-f2-50ml"}, {"store": "The Refinery Detail Supply House", "product": "CabinShine", "sku": "NR018", "msrp": 15.0, "map": 12.75, "advertised": 12.8, "diff": 0.05, "pct": 0.39, "isViolation": false, "error": false, "note": "", "url": "https://refineryds.com/products/nasiol-cabin-shine-2"}, {"store": "Autoality Incorporated", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 107.99, "diff": 0.89, "pct": 0.83, "isViolation": false, "error": false, "note": "", "url": "https://www.autoality.com/store/pc/Nasiol-ZR53-50-ml-459p9050.htm"}, {"store": "Supreme DA Superstore", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 39.99, "diff": 1.83, "pct": 4.8, "isViolation": false, "error": false, "note": "", "url": "https://supremedetailingsuperstore.com/products/nasiol-metalcoat-f2-nano-ceramic-coating-spray-50ml?variant=51339710595386"}, {"store": "Eagle Sales", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 33.6, "diff": 1.72, "pct": 5.4, "isViolation": false, "error": false, "note": "", "url": "https://eaglesalesusa.com/nasiol-cabincare.html"}, {"store": "The Ceramic Coating Guys", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 42.5, "diff": 4.34, "pct": 11.37, "isViolation": false, "error": false, "note": "", "url": "https://shoptccg.com/products/nasiol-metalcoat-f2-nano-ceramic-coating-spray"}, {"store": "Professional Cleaning Supply", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 42.5, "diff": 4.34, "pct": 11.37, "isViolation": false, "error": false, "note": "", "url": "https://shopatpcs.com/product/nasiol-metalcoat-f2-ceramic-coating-spray/"}, {"store": "SNS Auto Supply", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 42.5, "diff": 4.34, "pct": 11.37, "isViolation": false, "error": false, "note": "", "url": "https://snsautosupply.com/products/nasiol-metalcoat-f2"}, {"store": "Super Detail", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 42.5, "diff": 4.34, "pct": 11.37, "isViolation": false, "error": false, "note": "", "url": "https://www.superdetail.com/collections/nasiol/products/nasiol-metalcoat-f2-spray-nano-ceramic-coating"}, {"store": "ACP Detail Supplies", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 42.5, "diff": 4.34, "pct": 11.37, "isViolation": false, "error": false, "note": "", "url": "https://www.acpdetail.com/nas151148-nasiol-metalcoat-f2-2021-50ml"}, {"store": "Autoality Incorporated", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 42.99, "diff": 4.83, "pct": 12.66, "isViolation": false, "error": false, "note": "", "url": "https://www.autoality.com/store/pc/Nasiol-F2-MetalCoat-50-ml-459p9065.htm"}, {"store": "Eagle Sales", "product": "XR03", "sku": "NR004", "msrp": 94.5, "map": 80.33, "advertised": 94.5, "diff": 14.17, "pct": 17.64, "isViolation": false, "error": false, "note": "", "url": "https://eaglesalesusa.com/nasiol-XR03.html"}, {"store": "Car Supplies Warehouse", "product": "CabinShine", "sku": "NR018", "msrp": 15.0, "map": 12.75, "advertised": 15.0, "diff": 2.25, "pct": 17.65, "isViolation": false, "error": false, "note": "", "url": "https://www.carsupplieswarehouse.com/collections/nasiol/products/nasiol-cabinshine-500ml"}, {"store": "Eagle Sales", "product": "ZR53", "sku": "NR002", "msrp": 126.0, "map": 107.1, "advertised": 126.0, "diff": 18.9, "pct": 17.65, "isViolation": false, "error": false, "note": "", "url": "https://eaglesalesusa.com/nasiol-zr53.html"}, {"store": "Eagle Sales", "product": "F2 MetalCoat", "sku": "NR006", "msrp": 44.9, "map": 38.16, "advertised": 44.9, "diff": 6.74, "pct": 17.66, "isViolation": false, "error": false, "note": "", "url": "https://eaglesalesusa.com/nasiol-metalcoat-f2.html"}, {"store": "Eagle Sales", "product": "RapidShine", "sku": "NR068", "msrp": 27.9, "map": 23.71, "advertised": 27.9, "diff": 4.19, "pct": 17.67, "isViolation": false, "error": false, "note": "", "url": "https://eaglesalesusa.com/nasiol-rapidshine.html"}, {"store": "SNS Auto Supply", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 52.4, "diff": 20.52, "pct": 64.37, "isViolation": false, "error": false, "note": "", "url": "https://snsautosupply.com/products/nasiol-cabin-care"}, {"store": "Super Detail", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 52.4, "diff": 20.52, "pct": 64.37, "isViolation": false, "error": false, "note": "", "url": "https://www.superdetail.com/collections/nasiol/products/nasiol-cabin-care-nano-coating-for-car-fabric"}, {"store": "BCI Supply", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 52.4, "diff": 20.52, "pct": 64.37, "isViolation": false, "error": false, "note": "", "url": "https://bcisupply.com/Nasiol-CabinCare-500mL_p_2096.html"}, {"store": "ACP Detail Supplies", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 52.4, "diff": 20.52, "pct": 64.37, "isViolation": false, "error": false, "note": "", "url": "https://www.acpdetail.com/nas151153-nasiol-cabincare-2021-500ml"}, {"store": "The Refinery Detail Supply House", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 52.99, "diff": 21.11, "pct": 66.22, "isViolation": false, "error": false, "note": "", "url": "https://refineryds.com/products/nasiol-cabin-care"}, {"store": "Autoality Incorporated", "product": "CabinCare", "sku": "NR014", "msrp": 37.5, "map": 31.88, "advertised": 52.99, "diff": 21.11, "pct": 66.22, "isViolation": false, "error": false, "note": "", "url": "https://www.autoality.com/store/pc/Nasiol-CabinCare-500-ml-459p9084.htm"}, {"store": "Grand Junction Detail Supply", "product": "", "sku": "", "msrp": null, "map": null, "advertised": null, "diff": null, "pct": null, "isViolation": false, "error": true, "note": "Store blocked automated check", "url": "https://imagefxgj.com/p/nasiol/"}, {"store": "Turco Auto Detailing", "product": "", "sku": "", "msrp": null, "map": null, "advertised": null, "diff": null, "pct": null, "isViolation": false, "error": true, "note": "No pricing data parsed on page", "url": "https://www.turcoautodetailing.com/online-store"}]}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("audit-data").textContent);
+  var rows = D.rows.map(function (r) {
+    r.status = r.error ? "error" : (r.isViolation ? "violation" : "ok");
+    return r;
+  });
+  var $ = function (id) { return document.getElementById(id); };
+  var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var safeUrl = function (u) { return /^https?:\/\//i.test(u || "") ? u : "#"; };
+  var fmtDiff = function (d) { return d == null ? "" : (d < 0 ? "−" : "+") + money.format(Math.abs(d)); };
+  var fmtPct = function (p) {
+    if (p == null) return "";
+    if (p !== 0 && Math.abs(p) < 0.05) return (p < 0 ? "−" : "+") + "<0.1%";
+    return (p < 0 ? "−" : "+") + Math.abs(p).toFixed(1) + "%";
+  };
+  var plural = function (n, w) { return n + " " + w + (n === 1 ? "" : "s"); };
+
+  $("mapPct").textContent = D.mapDiscountPct;
+
+  // ---- Summary
+  var priced = rows.filter(function (r) { return !r.error; });
+  var nV = rows.filter(function (r) { return r.status === "violation"; }).length;
+  var nO = rows.filter(function (r) { return r.status === "ok"; }).length;
+  var nE = rows.filter(function (r) { return r.status === "error"; }).length;
+  var stores = {};
+  rows.forEach(function (r) {
+    var s = stores[r.store] || (stores[r.store] = { name: r.store, v: 0, o: 0, e: 0 });
+    s[r.status === "violation" ? "v" : r.status === "ok" ? "o" : "e"]++;
+  });
+  var storeList = Object.keys(stores).map(function (k) { return stores[k]; })
+    .sort(function (a, b) { return b.v - a.v || (b.v + b.o) - (a.v + a.o) || a.name.localeCompare(b.name); });
+  var storesInV = storeList.filter(function (s) { return s.v > 0; }).length;
+
+  $("kV").textContent = nV;
+  $("kVh").textContent = priced.length ? Math.round(nV / priced.length * 100) + "% of " + plural(priced.length, "priced listing") : "No priced listings";
+  $("kO").textContent = nO;
+  $("kOh").textContent = "At or above MAP";
+  $("kE").textContent = nE;
+  $("kR").innerHTML = storesInV + '<span style="font-size:16px;color:var(--muted);font-weight:500"> / ' + storeList.length + "</span>";
+  $("kRh").textContent = "Retailers monitored: " + storeList.length;
+  $("cA").textContent = rows.length; $("cV").textContent = nV; $("cO").textContent = nO; $("cE").textContent = nE;
+  $("foot").textContent = plural(rows.length, "listing") + " · " + plural(storeList.length, "retailer");
+
+  $("retailers").innerHTML = storeList.map(function (s) {
+    var t = s.v + s.o + s.e || 1;
+    var label = s.v + s.o === 0 ? '<span style="color:var(--amber);font-weight:600">Manual check</span>'
+      : '<b class="' + (s.v ? "" : "zero") + '">' + s.v + "</b> of " + (s.v + s.o) + " below MAP";
+    return '<button type="button" class="retailer" data-store="' + esc(s.name) + '">' +
+      '<span class="name">' + esc(s.name) + '</span><span class="count num">' + label + "</span>" +
+      '<span class="bar"><span class="v" style="width:' + (s.v / t * 100) + '%"></span><span class="o" style="width:' + (s.o / t * 100) + '%"></span><span class="e" style="width:' + (s.e / t * 100) + '%"></span></span></button>';
+  }).join("");
+
+  var sel = $("storeSel");
+  storeList.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (s) {
+    var o = document.createElement("option"); o.value = s.name; o.textContent = s.name; sel.appendChild(o);
+  });
+
+  // ---- State
+  var state = { status: "all", store: "", q: "", key: null, dir: 1 };
+  var statusRank = { violation: 0, ok: 1, error: 2 };
+
+  function visible() {
+    var q = state.q.trim().toLowerCase();
+    var out = rows.filter(function (r) {
+      if (state.status !== "all" && r.status !== state.status) return false;
+      if (state.store && r.store !== state.store) return false;
+      if (q && (r.store + " " + r.product + " " + r.sku + " " + r.note).toLowerCase().indexOf(q) === -1) return false;
+      return true;
     });
-  </script>
+    if (state.key) {
+      var k = state.key, d = state.dir;
+      out.sort(function (a, b) {
+        var x = k === "status" ? statusRank[a.status] : a[k], y = k === "status" ? statusRank[b.status] : b[k];
+        if (x == null && y == null) return 0;
+        if (x == null) return 1;           // blanks always last
+        if (y == null) return -1;
+        return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * d;
+      });
+    }
+    return out;
+  }
+
+  function cell(v, cls) { return '<td class="' + cls + '">' + v + "</td>"; }
+
+  function render() {
+    var list = visible();
+    $("rows").innerHTML = list.map(function (r) {
+      if (r.error) {
+        return '<tr class="is-e">' + cell(esc(r.store), "store") +
+          '<td class="prod note-cell" colspan="7">' + esc(r.note) + ' &mdash; <a href="' + esc(safeUrl(r.url)) + '" target="_blank" rel="noopener">open page<span class="ext">↗</span></a></td>' +
+          cell('<span class="pill e">Check link</span>', "") + "</tr>";
+      }
+      var v = r.isViolation;
+      return '<tr class="' + (v ? "is-v" : "") + '">' +
+        cell(esc(r.store), "store") +
+        '<td class="prod"><a href="' + esc(safeUrl(r.url)) + '" target="_blank" rel="noopener">' + esc(r.product) + '<span class="ext">↗</span></a></td>' +
+        cell('<span class="sku">' + esc(r.sku) + "</span>", "") +
+        cell(money.format(r.msrp), "n dim") +
+        cell(money.format(r.map), "n") +
+        cell(money.format(r.advertised), "n adv") +
+        cell('<span class="' + (v ? "neg" : "pos") + '">' + fmtDiff(r.diff) + "</span>", "n") +
+        cell('<span class="' + (v ? "neg" : "pos") + '">' + fmtPct(r.pct) + "</span>", "n") +
+        cell(v ? '<span class="pill v">Below MAP</span>' : '<span class="pill o">Compliant</span>', "") +
+        "</tr>";
+    }).join("");
+    $("empty").hidden = list.length > 0;
+    $("shown").textContent = list.length === rows.length ? "" : "Showing " + list.length + " of " + rows.length;
+
+    document.querySelectorAll("#seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.filter === state.status)); });
+    document.querySelectorAll(".kpi[data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.filter === state.status)); });
+    document.querySelectorAll(".retailer").forEach(function (b) { b.classList.toggle("active", b.dataset.store === state.store); });
+    document.querySelectorAll("th[data-k]").forEach(function (th) {
+      if (th.dataset.k === state.key) th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+    });
+    sel.value = state.store;
+    return list;
+  }
+
+  // ---- Events
+  document.querySelectorAll("[data-filter]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var f = b.dataset.filter;
+      state.status = (b.classList.contains("kpi") && state.status === f) ? "all" : f;
+      render();
+    });
+  });
+  $("retailers").addEventListener("click", function (e) {
+    var b = e.target.closest(".retailer"); if (!b) return;
+    state.store = state.store === b.dataset.store ? "" : b.dataset.store;
+    render();
+  });
+  sel.addEventListener("change", function () { state.store = sel.value; render(); });
+  $("q").addEventListener("input", function (e) { state.q = e.target.value; render(); });
+  document.querySelectorAll("th[data-k] button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var k = btn.parentNode.dataset.k;
+      if (state.key === k) state.dir = -state.dir; else { state.key = k; state.dir = 1; }
+      render();
+    });
+  });
+  $("csv").addEventListener("click", function () {
+    var head = ["Retailer", "Product", "SKU", "MSRP", "MAP", "Advertised", "Diff vs MAP", "% vs MAP", "Status", "Note", "URL"];
+    var q = function (v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [head].concat(render().map(function (r) {
+      return [r.store, r.product, r.sku, r.msrp, r.map, r.advertised, r.diff, r.pct,
+        r.status === "violation" ? "Below MAP" : r.status === "ok" ? "Compliant" : "Check link", r.note, r.url];
+    })).map(function (row) { return row.map(q).join(","); });
+    var blob = new Blob([lines.join("\r\n")], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "nasiol-map-report-" + D.generatedIso.slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  render();
+})();
+</script>
 </body>
 </html>
